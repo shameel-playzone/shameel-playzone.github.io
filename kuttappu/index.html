@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttappu AI - Malayalam Voice & Hand Control</title>
+  <title>Kuttappu AI - Iron Man Hologram</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -15,7 +15,7 @@
     }
 
     body {
-      background: radial-gradient(circle at center, #031326 0%, #00040a 100%);
+      background: radial-gradient(circle at center, #05182d 0%, #01050d 100%);
       color: #00f0ff;
       height: 100dvh;
       overflow: hidden;
@@ -29,17 +29,16 @@
     .header {
       text-align: center;
       z-index: 10;
-      letter-spacing: 2px;
+      letter-spacing: 3px;
     }
 
     .header h1 {
       font-size: 1.7rem;
-      text-shadow: 0 0 15px #00f0ff;
+      text-shadow: 0 0 15px currentColor;
     }
 
     .status {
       font-size: 0.85rem;
-      color: #7df9ff;
       margin-top: 6px;
       opacity: 0.9;
     }
@@ -106,7 +105,7 @@
       border: 1px solid #00f0ff;
       padding: 10px 14px;
       border-radius: 25px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: bold;
       cursor: pointer;
       transition: all 0.25s ease;
@@ -143,7 +142,7 @@
 <body>
   <div class="header">
     <h1>KUTTAPPU AI</h1>
-    <div class="status" id="status">SYSTEM READY</div>
+    <div class="status" id="status">ARC REACTOR • ONLINE</div>
   </div>
 
   <video id="camPreview" playsinline muted></video>
@@ -151,11 +150,12 @@
 
   <div class="controls">
     <div class="info-box" id="infoBox">
-      മൈക്ക് ബട്ടൺ അമർത്തി മലയാളത്തിൽ സംസാരിക്കൂ! (ഉദാ: "ഹലോ", "സമയം", "ചിതറുക", "ചേരുക")
+      മൈക്ക് അമർത്തി പറയൂ: "ഹലോ", "സമയം", "കളർ മാറ്റൂ", "ചിതറുക", "ചേരുക"
     </div>
     <div class="btn-row">
-      <button id="micBtn">🎤 Voice (ML)</button>
+      <button id="micBtn">🎤 Voice</button>
       <button id="camBtn">📷 Hand Cam</button>
+      <button id="colorBtn">🎨 Mode</button>
       <button id="scatterBtn">✨ Disperse</button>
     </div>
   </div>
@@ -168,6 +168,7 @@
     const infoBox = document.getElementById('infoBox');
     const micBtn = document.getElementById('micBtn');
     const camBtn = document.getElementById('camBtn');
+    const colorBtn = document.getElementById('colorBtn');
     const scatterBtn = document.getElementById('scatterBtn');
 
     let w, h;
@@ -178,30 +179,43 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 3D Sphere Particles
-    const particles = [];
-    const numParticles = 340;
-    let disperseTarget = 0;
-    let disperse = 0;
+    // Theme Colors: Cyan (Mark VI) & Gold/Red (Mark 85)
+    let isGoldMode = false;
+    function getPrimaryColor(alpha = 1) {
+      return isGoldMode ? `rgba(255, 190, 0, ${alpha})` : `rgba(0, 240, 255, ${alpha})`;
+    }
+    function getSecondaryColor(alpha = 1) {
+      return isGoldMode ? `rgba(255, 50, 50, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+    }
 
+    colorBtn.addEventListener('click', () => {
+      isGoldMode = !isGoldMode;
+      document.body.style.color = isGoldMode ? '#ffbe00' : '#00f0ff';
+      statusEl.textContent = isGoldMode ? 'MARK 85 MODE • GOLD' : 'ARC REACTOR • CYAN';
+    });
+
+    // Energy Particles around the Arc Reactor
+    const particles = [];
+    const numParticles = 180;
     for (let i = 0; i < numParticles; i++) {
-      const phi = Math.acos(1 - 2 * (i + 0.5) / numParticles);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      const radius = Math.min(w, h) * 0.25;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 50 + Math.random() * 110;
       particles.push({
-        baseX: radius * Math.sin(phi) * Math.cos(theta),
-        baseY: radius * Math.sin(phi) * Math.sin(theta),
-        baseZ: radius * Math.cos(phi),
-        randX: (Math.random() - 0.5) * 350,
-        randY: (Math.random() - 0.5) * 350,
-        randZ: (Math.random() - 0.5) * 350,
-        size: Math.random() * 2 + 1
+        angle,
+        dist,
+        speed: (Math.random() - 0.5) * 0.02,
+        z: (Math.random() - 0.5) * 80,
+        randX: (Math.random() - 0.5) * 320,
+        randY: (Math.random() - 0.5) * 320,
+        size: Math.random() * 2 + 0.8
       });
     }
 
     let angleX = 0, angleY = 0;
     let targetAngleX = 0, targetAngleY = 0;
+    let disperseTarget = 0, disperse = 0;
     let handDetected = false;
+    let time = 0;
 
     // Touch / Mouse rotation
     let isDragging = false, lastX = 0, lastY = 0;
@@ -212,8 +226,8 @@
     });
     window.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
-      targetAngleY += (e.clientX - lastX) * 0.01;
-      targetAngleX += (e.clientY - lastY) * 0.01;
+      targetAngleY += (e.clientX - lastX) * 0.008;
+      targetAngleX += (e.clientY - lastY) * 0.008;
       lastX = e.clientX;
       lastY = e.clientY;
     });
@@ -223,37 +237,103 @@
       disperseTarget = disperseTarget > 0.5 ? 0 : 1;
     });
 
-    function animate() {
-      ctx.clearRect(0, 0, w, h);
-      if (!handDetected && !isDragging) targetAngleY += 0.006;
+    function drawSegmentedRing(radius, segments, rotation, width, alpha, dash = false) {
+      ctx.save();
+      ctx.rotate(rotation);
+      ctx.strokeStyle = getPrimaryColor(alpha);
+      ctx.lineWidth = width;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = getPrimaryColor(0.8);
+      if (dash) ctx.setLineDash([8, 6]);
+      const step = (Math.PI * 2) / segments;
+      for (let i = 0; i < segments; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, i * step + 0.08, (i + 1) * step - 0.08);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
-      angleY += (targetAngleY - angleY) * 0.12;
-      angleX += (targetAngleX - angleX) * 0.12;
+    function drawTriangleCore(radius, rotation) {
+      ctx.save();
+      ctx.rotate(rotation);
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+        const x = Math.cos(a) * radius;
+        const y = Math.sin(a) * radius;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = getSecondaryColor(0.95);
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = getPrimaryColor(1);
+      ctx.stroke();
+      ctx.fillStyle = getPrimaryColor(0.22);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animate() {
+      time += 0.015;
+      ctx.clearRect(0, 0, w, h);
+
+      angleY += (targetAngleY - angleY) * 0.1;
+      angleX += (targetAngleX - angleX) * 0.1;
       disperse += (disperseTarget - disperse) * 0.12;
 
-      const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
-      const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+      const cx = w / 2 + Math.sin(angleY) * 35;
+      const cy = h / 2 - 25 + Math.sin(angleX) * 25;
+      const baseR = Math.min(w, h) * 0.28;
+      const scaleX = 1 - Math.abs(Math.sin(angleY)) * 0.25;
+      const scaleY = 1 - Math.abs(Math.sin(angleX)) * 0.25;
 
+      // Draw Arc Reactor Layers
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scaleX * (1 + disperse * 0.35), scaleY * (1 + disperse * 0.35));
+
+      // Outer faint glow
+      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, baseR * 1.3);
+      grad.addColorStop(0, getPrimaryColor(0.35));
+      grad.addColorStop(0.5, getPrimaryColor(0.08));
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating HUD Rings
+      drawSegmentedRing(baseR * 1.15, 6, time * 0.4, 2, 0.45, true);
+      drawSegmentedRing(baseR * 0.98, 10, -time * 0.7, 6, 0.85, false);
+      drawSegmentedRing(baseR * 0.78, 3, time * 1.0, 3, 0.7, false);
+      drawSegmentedRing(baseR * 0.62, 12, -time * 0.5, 4, 0.6, true);
+
+      // Center Triangle Core (Mark VI / Iron Man Style)
+      drawTriangleCore(baseR * 0.46, Math.sin(time * 0.5) * 0.15);
+
+      // Inner Glowing Circle
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * 0.16, 0, Math.PI * 2);
+      ctx.fillStyle = getSecondaryColor(0.95);
+      ctx.shadowBlur = 25;
+      ctx.shadowColor = getPrimaryColor(1);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Orbiting / Dispersing Energy Particles
       particles.forEach(p => {
-        const x0 = p.baseX + p.randX * disperse;
-        const y0 = p.baseY + p.randY * disperse;
-        const z0 = p.baseZ + p.randZ * disperse;
-
-        const x1 = x0 * cosY - z0 * sinY;
-        const z1 = z0 * cosY + x0 * sinY;
-        const y2 = y0 * cosX - z1 * sinX;
-        const z2 = z1 * cosX + y0 * sinX;
-
-        const scale = 400 / (400 + z2);
-        const screenX = w / 2 + x1 * scale;
-        const screenY = h / 2 - 25 + y2 * scale;
-        const alpha = Math.max(0.15, Math.min(1, (z2 + 180) / 360));
+        p.angle += p.speed;
+        const r = p.dist * (baseR / 110);
+        const px = cx + Math.cos(p.angle) * r * scaleX + p.randX * disperse;
+        const py = cy + Math.sin(p.angle) * r * scaleY + p.randY * disperse;
 
         ctx.beginPath();
-        ctx.arc(screenX, screenY, p.size * scale * 1.4, 0, Math.PI * 2);
-        ctx.fillStyle = handDetected
-          ? `rgba(0, 255, 160, ${alpha})`
-          : `rgba(0, 240, 255, ${alpha})`;
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = getPrimaryColor(0.75);
         ctx.fill();
       });
 
@@ -305,21 +385,24 @@
       };
     } else {
       micBtn.disabled = true;
-      micBtn.textContent = "Voice Not Supported";
+      micBtn.textContent = "No Voice";
     }
 
     function handleCommand(cmd) {
       if (cmd.includes('ഹലോ') || cmd.includes('hello') || cmd.includes('കുട്ടപ്പു')) {
-        speak("ഹലോ! കുട്ടപ്പു റെഡിയാണ്. എന്താണ് ചെയ്യേണ്ടത്?");
+        speak("ഹലോ! അയൺമാൻ മോഡ് റെഡിയാണ്. എന്താണ് ചെയ്യേണ്ടത്?");
       } else if (cmd.includes('സമയം') || cmd.includes('time')) {
-        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        speak(`ഇപ്പോഴത്തെ സമയം ${time} ആണ്.`);
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        speak(`ഇപ്പോഴത്തെ സമയം ${timeStr} ആണ്.`);
+      } else if (cmd.includes('കളർ') || cmd.includes('നിറം') || cmd.includes('color') || cmd.includes('gold')) {
+        colorBtn.click();
+        speak(isGoldMode ? "ഗോൾഡ് മോഡ് ഓണാക്കി." : "സിയാൻ മോഡ് ഓണാക്കി.");
       } else if (cmd.includes('ചിതറുക') || cmd.includes('പൊട്ടുക') || cmd.includes('disperse')) {
         disperseTarget = 1;
-        speak("ഹോളോഗ്രാം ചിതറുന്നു.");
+        speak("ആർക്ക് റിയാക്ടർ ചിതറുന്നു.");
       } else if (cmd.includes('ചേരുക') || cmd.includes('കൂടുക') || cmd.includes('assemble')) {
         disperseTarget = 0;
-        speak("ഹോളോഗ്രാം വീണ്ടും കൂടിച്ചേരുന്നു.");
+        speak("ആർക്ക് റിയാക്ടർ കൂടിച്ചേരുന്നു.");
       } else if (cmd.includes('യൂട്യൂബ്') || cmd.includes('youtube')) {
         speak("യൂട്യൂബ് തുറക്കുന്നു.");
         window.open('https://www.youtube.com', '_blank');
@@ -354,16 +437,16 @@
           const indexTip = lm[8];
           const thumbTip = lm[4];
 
-          targetAngleY = (0.5 - indexTip.x) * 4.5;
-          targetAngleX = (indexTip.y - 0.5) * 3.5;
+          targetAngleY = (0.5 - indexTip.x) * 3.5;
+          targetAngleX = (indexTip.y - 0.5) * 3.0;
 
           const dist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
           if (dist < 0.06) {
             disperseTarget = 0;
-            statusEl.textContent = "PINCH • ASSEMBLED";
+            statusEl.textContent = "PINCH • CORE LOCKED";
           } else if (dist > 0.14) {
             disperseTarget = 1;
-            statusEl.textContent = "OPEN HAND • DISPERSED";
+            statusEl.textContent = "OPEN HAND • OVERDRIVE";
           } else {
             disperseTarget = (dist - 0.06) / 0.08;
             statusEl.textContent = "HAND TRACKED";
