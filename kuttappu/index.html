@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ml">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttappu AI - Hand Control</title>
-  <!-- MediaPipe Hands Library -->
+  <title>Kuttappu AI - Malayalam Voice & Hand Control</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -24,17 +23,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 25px 20px 55px 20px;
+      padding: 25px 15px 65px 15px;
     }
 
     .header {
       text-align: center;
       z-index: 10;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
     }
 
     .header h1 {
-      font-size: 1.8rem;
+      font-size: 1.7rem;
       text-shadow: 0 0 15px #00f0ff;
     }
 
@@ -55,20 +54,19 @@
       touch-action: none;
     }
 
-    /* Small mirrored camera preview in top-right */
     #camPreview {
       position: absolute;
       top: 15px;
       right: 15px;
-      width: 90px;
-      height: 120px;
+      width: 80px;
+      height: 105px;
       object-fit: cover;
       border-radius: 10px;
       border: 1px solid rgba(0, 240, 255, 0.5);
       transform: scaleX(-1);
       z-index: 15;
       display: none;
-      opacity: 0.8;
+      opacity: 0.85;
     }
 
     .controls {
@@ -76,7 +74,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
       max-width: 480px;
     }
@@ -86,52 +84,66 @@
       background: rgba(0, 240, 255, 0.08);
       border: 1px solid rgba(0, 240, 255, 0.35);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       font-size: 0.85rem;
       text-align: center;
       backdrop-filter: blur(8px);
       line-height: 1.4;
+      min-height: 44px;
     }
 
     .btn-row {
       display: flex;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
       justify-content: center;
+      width: 100%;
     }
 
     button {
       background: rgba(0, 240, 255, 0.14);
       color: #00f0ff;
       border: 1px solid #00f0ff;
-      padding: 12px 22px;
+      padding: 10px 14px;
       border-radius: 25px;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: bold;
       cursor: pointer;
-      letter-spacing: 0.5px;
       transition: all 0.25s ease;
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
     }
 
     button:active {
       background: #00f0ff;
       color: #000b18;
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     button.active {
       background: #00ff99;
       border-color: #00ff99;
       color: #001a10;
-      box-shadow: 0 0 18px #00ff99;
+      box-shadow: 0 0 16px #00ff99;
+    }
+
+    button.listening {
+      background: #ff2a6d;
+      border-color: #ff2a6d;
+      color: #fff;
+      box-shadow: 0 0 18px #ff2a6d;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
     }
   </style>
 </head>
 <body>
   <div class="header">
     <h1>KUTTAPPU AI</h1>
-    <div class="status" id="status">HAND CONTROL • READY</div>
+    <div class="status" id="status">SYSTEM READY</div>
   </div>
 
   <video id="camPreview" playsinline muted></video>
@@ -139,11 +151,11 @@
 
   <div class="controls">
     <div class="info-box" id="infoBox">
-      Tap <b>Start Hand Cam</b> & move your hand.<br/>
-      Pinch = Assemble • Open Fingers = Disperse
+      മൈക്ക് ബട്ടൺ അമർത്തി മലയാളത്തിൽ സംസാരിക്കൂ! (ഉദാ: "ഹലോ", "സമയം", "ചിതറുക", "ചേരുക")
     </div>
     <div class="btn-row">
-      <button id="camBtn">📷 Start Hand Cam</button>
+      <button id="micBtn">🎤 Voice (ML)</button>
+      <button id="camBtn">📷 Hand Cam</button>
       <button id="scatterBtn">✨ Disperse</button>
     </div>
   </div>
@@ -154,6 +166,7 @@
     const videoEl = document.getElementById('camPreview');
     const statusEl = document.getElementById('status');
     const infoBox = document.getElementById('infoBox');
+    const micBtn = document.getElementById('micBtn');
     const camBtn = document.getElementById('camBtn');
     const scatterBtn = document.getElementById('scatterBtn');
 
@@ -167,34 +180,31 @@
 
     // 3D Sphere Particles
     const particles = [];
-    const numParticles = 360;
+    const numParticles = 340;
     let disperseTarget = 0;
     let disperse = 0;
 
     for (let i = 0; i < numParticles; i++) {
       const phi = Math.acos(1 - 2 * (i + 0.5) / numParticles);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      const radius = Math.min(w, h) * 0.27;
+      const radius = Math.min(w, h) * 0.25;
       particles.push({
         baseX: radius * Math.sin(phi) * Math.cos(theta),
         baseY: radius * Math.sin(phi) * Math.sin(theta),
         baseZ: radius * Math.cos(phi),
-        randX: (Math.random() - 0.5) * 380,
-        randY: (Math.random() - 0.5) * 380,
-        randZ: (Math.random() - 0.5) * 380,
+        randX: (Math.random() - 0.5) * 350,
+        randY: (Math.random() - 0.5) * 350,
+        randZ: (Math.random() - 0.5) * 350,
         size: Math.random() * 2 + 1
       });
     }
 
-    let angleX = 0;
-    let angleY = 0;
-    let targetAngleX = 0;
-    let targetAngleY = 0;
+    let angleX = 0, angleY = 0;
+    let targetAngleX = 0, targetAngleY = 0;
     let handDetected = false;
 
-    // Touch / Mouse fallback rotation
-    let isDragging = false;
-    let lastX = 0, lastY = 0;
+    // Touch / Mouse rotation
+    let isDragging = false, lastX = 0, lastY = 0;
     canvas.addEventListener('pointerdown', (e) => {
       isDragging = true;
       lastX = e.clientX;
@@ -215,11 +225,8 @@
 
     function animate() {
       ctx.clearRect(0, 0, w, h);
+      if (!handDetected && !isDragging) targetAngleY += 0.006;
 
-      // Smoothly interpolate angles & disperse
-      if (!handDetected && !isDragging) {
-        targetAngleY += 0.006;
-      }
       angleY += (targetAngleY - angleY) * 0.12;
       angleX += (targetAngleX - angleX) * 0.12;
       disperse += (disperseTarget - disperse) * 0.12;
@@ -239,7 +246,7 @@
 
         const scale = 400 / (400 + z2);
         const screenX = w / 2 + x1 * scale;
-        const screenY = h / 2 - 20 + y2 * scale;
+        const screenY = h / 2 - 25 + y2 * scale;
         const alpha = Math.max(0.15, Math.min(1, (z2 + 180) / 360));
 
         ctx.beginPath();
@@ -254,13 +261,80 @@
     }
     animate();
 
+    // Text-to-Speech
+    function speak(text) {
+      infoBox.textContent = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ml-IN';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    // Malayalam Speech Recognition
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ml-IN';
+      recognition.interimResults = false;
+
+      micBtn.addEventListener('click', () => {
+        try {
+          recognition.start();
+          micBtn.classList.add('listening');
+          statusEl.textContent = "കേൾക്കുന്നു... സംസാരിക്കൂ";
+        } catch (e) {}
+      });
+
+      recognition.onresult = (event) => {
+        const cmd = event.results[0][0].transcript.toLowerCase();
+        micBtn.classList.remove('listening');
+        statusEl.textContent = `കേട്ടത്: "${cmd}"`;
+        handleCommand(cmd);
+      };
+
+      recognition.onerror = () => {
+        micBtn.classList.remove('listening');
+        statusEl.textContent = "MIC ERROR • വീണ്ടും ശ്രമിക്കൂ";
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove('listening');
+      };
+    } else {
+      micBtn.disabled = true;
+      micBtn.textContent = "Voice Not Supported";
+    }
+
+    function handleCommand(cmd) {
+      if (cmd.includes('ഹലോ') || cmd.includes('hello') || cmd.includes('കുട്ടപ്പു')) {
+        speak("ഹലോ! കുട്ടപ്പു റെഡിയാണ്. എന്താണ് ചെയ്യേണ്ടത്?");
+      } else if (cmd.includes('സമയം') || cmd.includes('time')) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        speak(`ഇപ്പോഴത്തെ സമയം ${time} ആണ്.`);
+      } else if (cmd.includes('ചിതറുക') || cmd.includes('പൊട്ടുക') || cmd.includes('disperse')) {
+        disperseTarget = 1;
+        speak("ഹോളോഗ്രാം ചിതറുന്നു.");
+      } else if (cmd.includes('ചേരുക') || cmd.includes('കൂടുക') || cmd.includes('assemble')) {
+        disperseTarget = 0;
+        speak("ഹോളോഗ്രാം വീണ്ടും കൂടിച്ചേരുന്നു.");
+      } else if (cmd.includes('യൂട്യൂബ്') || cmd.includes('youtube')) {
+        speak("യൂട്യൂബ് തുറക്കുന്നു.");
+        window.open('https://www.youtube.com', '_blank');
+      } else {
+        speak(`നിങ്ങൾ പറഞ്ഞത്: ${cmd}`);
+      }
+    }
+
     // MediaPipe Hands Setup
     let cameraStarted = false;
     camBtn.addEventListener('click', () => {
       if (cameraStarted) return;
       cameraStarted = true;
-      camBtn.textContent = "⏳ Starting Cam...";
-      statusEl.textContent = "LOADING AI HAND TRACKER...";
+      camBtn.textContent = "⏳ Loading...";
+      statusEl.textContent = "LOADING HAND TRACKER...";
 
       const hands = new Hands({
         locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
@@ -268,7 +342,7 @@
 
       hands.setOptions({
         maxNumHands: 1,
-        modelComplexity: 0, // Faster on mobile
+        modelComplexity: 0,
         minDetectionConfidence: 0.6,
         minTrackingConfidence: 0.5
       });
@@ -280,17 +354,15 @@
           const indexTip = lm[8];
           const thumbTip = lm[4];
 
-          // Rotate hologram using index finger position
           targetAngleY = (0.5 - indexTip.x) * 4.5;
           targetAngleX = (indexTip.y - 0.5) * 3.5;
 
-          // Distance between thumb and index controls disperse
           const dist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
           if (dist < 0.06) {
-            disperseTarget = 0; // Pinch = Assemble
+            disperseTarget = 0;
             statusEl.textContent = "PINCH • ASSEMBLED";
           } else if (dist > 0.14) {
-            disperseTarget = 1; // Open = Disperse
+            disperseTarget = 1;
             statusEl.textContent = "OPEN HAND • DISPERSED";
           } else {
             disperseTarget = (dist - 0.06) / 0.08;
@@ -298,7 +370,6 @@
           }
         } else {
           handDetected = false;
-          statusEl.textContent = "SHOW YOUR HAND TO CAMERA";
         }
       });
 
@@ -314,14 +385,13 @@
       camera.start()
         .then(() => {
           videoEl.style.display = 'block';
-          camBtn.textContent = "✅ Hand Cam On";
+          camBtn.textContent = "✅ Cam On";
           camBtn.classList.add('active');
-          infoBox.innerHTML = "Move hand to rotate • <b>Pinch</b> = Assemble • <b>Open</b> = Disperse";
         })
         .catch(() => {
           cameraStarted = false;
-          camBtn.textContent = "📷 Start Hand Cam";
-          statusEl.textContent = "CAMERA PERMISSION DENIED";
+          camBtn.textContent = "📷 Hand Cam";
+          statusEl.textContent = "CAMERA DENIED";
         });
     });
   </script>
