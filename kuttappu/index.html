@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI • Siri Mode</title>
+  <title>Kuttaappu AI • JARVIS Hologram</title>
+  <!-- MediaPipe Hands for real camera Hand Tracking -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
     * {
       margin: 0;
@@ -13,30 +16,32 @@
     }
 
     body {
-      background: radial-gradient(circle at top left, #111936, #070a14 55%, #030408);
-      color: #f0f6fc;
+      background: radial-gradient(circle at center, #081c2e 0%, #030812 60%, #010308 100%);
+      color: #e0f7ff;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 16px;
-      gap: 16px;
+      padding: 12px;
+      gap: 12px;
+      overflow-x: hidden;
     }
 
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 18px;
-      background: rgba(255, 255, 255, 0.04);
+      padding: 10px 18px;
+      background: rgba(0, 240, 255, 0.05);
       backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 14px;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
     }
 
     .topbar h1 {
-      font-size: 1.2rem;
-      letter-spacing: 2px;
-      background: linear-gradient(90deg, #00f0ff, #a855f7, #ff2e93);
+      font-size: 1.15rem;
+      letter-spacing: 2.5px;
+      background: linear-gradient(90deg, #00f0ff, #38bdf8, #a855f7);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -44,63 +49,75 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 0.9rem;
-      color: #94a3b8;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #7dd3fc;
     }
 
-    .key-btn {
+    .hud-btn {
       background: rgba(0, 240, 255, 0.12);
-      border: 1px solid rgba(0, 240, 255, 0.4);
+      border: 1px solid rgba(0, 240, 255, 0.45);
       color: #00f0ff;
       padding: 6px 12px;
       border-radius: 20px;
       font-size: 0.78rem;
       cursor: pointer;
+      transition: 0.2s;
     }
 
+    .hud-btn:hover {
+      background: rgba(0, 240, 255, 0.25);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+
+    .hud-btn.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    /* 3-Column Layout: Left Siri | Center Blueprint + Hand Tracking | Right Quick Commands & Tasks */
     .layout {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
+      gap: 12px;
       flex: 1;
+      align-items: stretch;
     }
 
-    @media (min-width: 820px) {
+    @media (min-width: 980px) {
       .layout {
-        grid-template-columns: 380px 1fr;
+        grid-template-columns: 290px 1fr 270px;
       }
     }
 
-    /* Left Siri Glass Card */
+    /* LEFT: Siri / Kuttaappu AI Panel */
     .assistant-card {
-      background: rgba(255, 255, 255, 0.035);
+      background: rgba(255, 255, 255, 0.03);
       backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 24px;
-      padding: 26px 20px;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 20px;
+      padding: 18px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      gap: 14px;
     }
 
     .siri-orb {
-      width: 140px;
-      height: 140px;
+      width: 110px;
+      height: 110px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #00f0ff, #7c3aed 55%, #ff2e93);
-      box-shadow: 0 0 40px rgba(0, 240, 255, 0.45), 0 0 70px rgba(168, 85, 247, 0.35);
+      box-shadow: 0 0 35px rgba(0, 240, 255, 0.45), 0 0 60px rgba(168, 85, 247, 0.35);
       animation: breathe 3.5s ease-in-out infinite;
       cursor: pointer;
-      transition: transform 0.25s;
     }
 
     .siri-orb.listening {
       animation: pulseOrb 0.9s ease-in-out infinite;
-      box-shadow: 0 0 60px #ff2e93, 0 0 90px #00f0ff;
+      box-shadow: 0 0 55px #ff2e93, 0 0 85px #00f0ff;
     }
 
     @keyframes breathe {
@@ -115,15 +132,15 @@
 
     .reply-box {
       width: 100%;
-      min-height: 100px;
-      max-height: 200px;
+      min-height: 110px;
+      max-height: 220px;
       overflow-y: auto;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      padding: 14px;
-      font-size: 0.95rem;
-      line-height: 1.55;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
       color: #e2e8f0;
       text-align: center;
     }
@@ -131,17 +148,18 @@
     .ask-row {
       display: flex;
       width: 100%;
-      gap: 8px;
+      gap: 6px;
     }
 
     .ask-row input {
       flex: 1;
+      min-width: 0;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      padding: 11px 14px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 12px;
+      padding: 9px 10px;
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
       outline: none;
     }
 
@@ -149,9 +167,10 @@
       background: linear-gradient(135deg, #00c6ff, #7c3aed);
       border: none;
       color: #fff;
-      padding: 11px 16px;
-      border-radius: 14px;
+      padding: 9px 12px;
+      border-radius: 12px;
       font-weight: 600;
+      font-size: 0.82rem;
       cursor: pointer;
     }
 
@@ -159,48 +178,154 @@
       background: linear-gradient(135deg, #ff2e93, #a855f7);
     }
 
-    /* Right Panels */
+    /* CENTER: Tony Stark Mark 85 Hologram & Hand Tracking */
+    .holo-stage {
+      position: relative;
+      background: radial-gradient(circle at center, rgba(0, 180, 255, 0.12) 0%, rgba(2, 10, 24, 0.9) 70%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 22px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 60px rgba(0, 240, 255, 0.15);
+    }
+
+    .holo-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .holo-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+      font-size: 0.78rem;
+      color: #00f0ff;
+      letter-spacing: 1px;
+    }
+
+    .blueprint-wrapper {
+      position: relative;
+      z-index: 2;
+      transition: transform 0.08s ease-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mark85-svg {
+      width: 280px;
+      height: 360px;
+      filter: drop-shadow(0 0 12px #00f0ff) drop-shadow(0 0 25px rgba(0, 150, 255, 0.6));
+    }
+
+    .spin-slow {
+      transform-origin: 150px 150px;
+      animation: spin 18s linear infinite;
+    }
+
+    .spin-rev {
+      transform-origin: 150px 150px;
+      animation: spinRev 12s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinRev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    /* Webcam & Hand Skeleton Overlay */
+    #camFeed {
+      display: none;
+    }
+
+    #handCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+      transform: scaleX(-1);
+    }
+
+    .holo-status {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: #7dd3fc;
+      background: rgba(0, 15, 30, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      padding: 6px 12px;
+      z-index: 5;
+    }
+
+    /* RIGHT: Compact Quick Commands & Tasks */
     .right-col {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
 
     .glass-panel {
-      background: rgba(255, 255, 255, 0.035);
+      background: rgba(255, 255, 255, 0.03);
       backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      padding: 18px;
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: 18px;
+      padding: 14px;
     }
 
     .glass-panel h2 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-      color: #cbd5e1;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      color: #7dd3fc;
       display: flex;
       justify-content: space-between;
     }
 
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
     .chip {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 10px;
-      font-size: 0.85rem;
+      background: rgba(0, 240, 255, 0.06);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 0.78rem;
       text-align: center;
       cursor: pointer;
       transition: 0.2s;
     }
 
     .chip:hover {
-      background: rgba(0, 240, 255, 0.18);
+      background: rgba(0, 240, 255, 0.2);
       border-color: #00f0ff;
     }
 
@@ -208,9 +333,9 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       margin-top: 10px;
-      max-height: 200px;
+      max-height: 190px;
       overflow-y: auto;
     }
 
@@ -218,11 +343,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 10px;
-      font-size: 0.88rem;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(0, 240, 255, 0.12);
+      border-radius: 8px;
+      font-size: 0.8rem;
       cursor: pointer;
     }
 
@@ -242,15 +367,16 @@
 </head>
 <body>
   <div class="topbar">
-    <h1>KUTTAAPPU AI</h1>
+    <h1>KUTTAAPPU • JARVIS HUD</h1>
     <div class="top-right">
       <span id="clock">--:--:--</span>
-      <button class="key-btn" id="apiKeyBtn">🧠 AI Brain</button>
+      <button class="hud-btn" id="camBtn">🖐 Hand Tracking</button>
+      <button class="hud-btn" id="apiKeyBtn">🧠 AI Brain</button>
     </div>
   </div>
 
   <div class="layout">
-    <!-- Left Assistant -->
+    <!-- LEFT: Siri / Kuttaappu AI -->
     <div class="assistant-card">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
@@ -263,7 +389,67 @@
       </div>
     </div>
 
-    <!-- Right Workspace -->
+    <!-- CENTER: Tony Stark Mark 85 Blueprint + Hand Tracking -->
+    <div class="holo-stage" id="holoStage">
+      <div class="holo-grid-bg"></div>
+      <div class="holo-hud-top">
+        <span>STARK INDUSTRIES // MARK LXXXV</span>
+        <span id="hudMetrics">ZOOM: 100% | ROT: 0°</span>
+      </div>
+
+      <video id="camFeed" playsinline></video>
+      <canvas id="handCanvas"></canvas>
+
+      <div class="blueprint-wrapper" id="blueprint">
+        <svg class="mark85-svg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.4">
+          <!-- Rotating Arc Reactor & HUD Rings -->
+          <g class="spin-slow" opacity="0.55">
+            <circle cx="150" cy="150" r="128" stroke-dasharray="10 8" stroke-width="1" />
+            <circle cx="150" cy="150" r="110" stroke-dasharray="30 14 4 14" stroke-width="1.5" />
+          </g>
+          <g class="spin-rev" opacity="0.45">
+            <circle cx="150" cy="150" r="92" stroke-dasharray="6 6" stroke-width="1" />
+          </g>
+
+          <!-- Helmet Blueprint Wireframe -->
+          <path d="M126 52 L138 38 L162 38 L174 52 L170 86 L158 98 L142 98 L130 86 Z" stroke-width="1.8" fill="rgba(0,240,255,0.08)" />
+          <path d="M133 65 L146 68 M167 65 L154 68" stroke="#ffffff" stroke-width="2.6" />
+          <path d="M142 86 L158 86" stroke-width="1.2" />
+
+          <!-- Shoulders & Chest Armor -->
+          <path d="M128 98 L92 110 L70 142 L95 152 L108 134 L120 198 L180 198 L192 134 L205 152 L230 142 L208 110 L172 98 Z" fill="rgba(0,240,255,0.06)" stroke-width="1.6" />
+          <!-- Armor Panel Lines -->
+          <path d="M108 134 L132 146 M192 134 L168 146" opacity="0.7" />
+          <path d="M120 170 L180 170" opacity="0.5" stroke-dasharray="4 3" />
+
+          <!-- Chest Arc Reactor -->
+          <polygon points="150,130 166,140 162,158 138,158 134,140" fill="rgba(0,240,255,0.25)" stroke="#ffffff" stroke-width="1.8" />
+          <circle cx="150" cy="146" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
+
+          <!-- Arms -->
+          <path d="M70 142 L58 212 L68 250 L84 246 L82 210 L95 152" fill="rgba(0,240,255,0.05)" />
+          <path d="M230 142 L242 212 L232 250 L216 246 L218 210 L205 152" fill="rgba(0,240,255,0.05)" />
+          <!-- Repulsors -->
+          <circle cx="76" cy="252" r="5" fill="#00f0ff" />
+          <circle cx="224" cy="252" r="5" fill="#00f0ff" />
+
+          <!-- Abdomen & Belt -->
+          <path d="M120 198 L126 240 L174 240 L180 198" fill="rgba(0,240,255,0.06)" />
+          <path d="M126 218 L174 218" stroke-dasharray="3 3" opacity="0.6" />
+
+          <!-- Legs -->
+          <path d="M126 240 L118 345 L140 345 L148 265 L152 265 L160 345 L182 345 L174 240" fill="rgba(0,240,255,0.05)" />
+          <path d="M119 295 L143 295 M157 295 L181 295" opacity="0.6" />
+        </svg>
+      </div>
+
+      <div class="holo-status">
+        <span id="trackStatus">Hand Tracking: Off (ക്ലിക്ക് "🖐 Hand Tracking")</span>
+        <span>Pinch = Zoom | Move Hand = Rotate</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Quick Commands & Tasks (Compact Corner) -->
     <div class="right-col">
       <div class="glass-panel">
         <h2>⚡ Quick Commands</h2>
@@ -278,9 +464,9 @@
       </div>
 
       <div class="glass-panel">
-        <h2><span>✅ നിങ്ങളുടെ ടാസ്കുകൾ</span><span id="taskCount">0</span></h2>
+        <h2><span>✅ നിങ്ങളുടെ ടാസ്കുകൾ</span><span id="taskCount">0 open</span></h2>
         <div class="ask-row">
-          <input type="text" id="taskInput" placeholder="പുതിയ ടാസ്ക് ചേർക്കൂ..." />
+          <input type="text" id="taskInput" placeholder="പുതിയ ടാസ്ക്..." />
           <button class="btn" id="addTaskBtn">+ Add</button>
         </div>
         <ul class="task-list" id="taskList"></ul>
@@ -296,6 +482,13 @@
     const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
     const apiKeyBtn = document.getElementById('apiKeyBtn');
+    const camBtn = document.getElementById('camBtn');
+    const camFeed = document.getElementById('camFeed');
+    const handCanvas = document.getElementById('handCanvas');
+    const ctx = handCanvas.getContext('2d');
+    const blueprint = document.getElementById('blueprint');
+    const trackStatus = document.getElementById('trackStatus');
+    const hudMetrics = document.getElementById('hudMetrics');
     const taskInput = document.getElementById('taskInput');
     const addTaskBtn = document.getElementById('addTaskBtn');
     const taskList = document.getElementById('taskList');
@@ -312,6 +505,7 @@
 
     function updateKeyStatus() {
       apiKeyBtn.textContent = geminiKey ? '✅ AI Brain On' : '🧠 AI Brain';
+      apiKeyBtn.classList.toggle('active', Boolean(geminiKey));
     }
     updateKeyStatus();
 
@@ -386,7 +580,6 @@
       "പുതിയൊരു ടെക് ടോപ്പിക് YouTube-ൽ നോക്കി പഠിക്കാം."
     ];
 
-    // Auto-detect an available Gemini model for the user's API key
     async function getWorkingModel() {
       if (cachedModel) return cachedModel;
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`);
@@ -398,9 +591,8 @@
         m.name.includes('gemini')
       );
       if (!models.length) throw new Error('No compatible Gemini model found');
-      // Prefer flash models for speed
       const preferred = models.find(m => m.name.includes('flash')) || models[0];
-      cachedModel = preferred.name; // e.g., "models/gemini-2.5-flash"
+      cachedModel = preferred.name;
       return cachedModel;
     }
 
@@ -409,7 +601,6 @@
       if (!cmd) return;
       const low = cmd.toLowerCase();
 
-      // Local instant commands
       if (low.includes('സമയം') || low.includes('time')) {
         return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
       }
@@ -431,7 +622,6 @@
         return respond(ideas[Math.floor(Math.random() * ideas.length)]);
       }
 
-      // Simple Math check
       if (/^[0-9\s\+\-\*\/\.]+$/.test(cmd)) {
         try {
           const res = Function('"use strict";return (' + cmd + ')')();
@@ -439,7 +629,6 @@
         } catch {}
       }
 
-      // Call Gemini AI dynamically inside the box
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
         try {
@@ -488,6 +677,88 @@
       rec.onerror = () => orb.classList.remove('listening');
       rec.onend = () => orb.classList.remove('listening');
     }
+
+    // === HAND TRACKING (MediaPipe Hands) ===
+    let trackingOn = false;
+    let mpCamera = null;
+    let currentScale = 1;
+    let currentRot = 0;
+
+    function resizeCanvas() {
+      handCanvas.width = handCanvas.offsetWidth;
+      handCanvas.height = handCanvas.offsetHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.65,
+      minTrackingConfidence: 0.65
+    });
+
+    hands.onResults((results) => {
+      ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const lm = results.multiHandLandmarks[0];
+        trackStatus.textContent = 'Hand Tracking: ACTIVE 🟢 (കൈ കണ്ടെത്തി!)';
+
+        // Draw glowing cyan dots on hand landmarks
+        ctx.fillStyle = '#00f0ff';
+        for (const p of lm) {
+          ctx.beginPath();
+          ctx.arc(p.x * handCanvas.width, p.y * handCanvas.height, 4, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+
+        // Index tip (8) & Thumb tip (4) for Pinch Zoom
+        const thumb = lm[4];
+        const index = lm[8];
+        const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        currentScale = Math.min(1.65, Math.max(0.65, pinchDist * 4.5));
+
+        // Palm center (9) X position for Rotate
+        const palmX = lm[9].x;
+        currentRot = Math.round((0.5 - palmX) * 90);
+
+        blueprint.style.transform = `scale(${currentScale.toFixed(2)}) rotateY(${currentRot}deg)`;
+        hudMetrics.textContent = `ZOOM: ${Math.round(currentScale * 100)}% | ROT: ${currentRot}°`;
+      } else if (trackingOn) {
+        trackStatus.textContent = 'Hand Tracking: ക്യാമറയിലേക്ക് കൈ കാണിക്കൂ...';
+      }
+    });
+
+    camBtn.addEventListener('click', async () => {
+      if (!trackingOn) {
+        try {
+          trackStatus.textContent = 'Hand Tracking: ക്യാമറ തുടങ്ങുന്നു...';
+          mpCamera = new Camera(camFeed, {
+            onFrame: async () => {
+              await hands.send({ image: camFeed });
+            },
+            width: 640,
+            height: 480
+          });
+          await mpCamera.start();
+          trackingOn = true;
+          camBtn.textContent = '🟢 Hand Tracking On';
+          camBtn.classList.add('active');
+        } catch (err) {
+          trackStatus.textContent = 'ക്യാമറ പെർമിഷൻ കിട്ടിയില്ല! (Allow Camera)';
+        }
+      } else {
+        trackingOn = false;
+        if (mpCamera) mpCamera.stop();
+        ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+        camBtn.textContent = '🖐 Hand Tracking';
+        camBtn.classList.remove('active');
+        trackStatus.textContent = 'Hand Tracking: Off';
+      }
+    });
   </script>
 </body>
 </html>
