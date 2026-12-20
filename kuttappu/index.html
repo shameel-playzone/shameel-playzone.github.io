@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI - Work Dashboard</title>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <title>Kuttaappu AI • Siri Mode</title>
   <style>
     * {
       margin: 0;
@@ -15,460 +13,318 @@
     }
 
     body {
-      background: #0d1117;
-      color: #e6edf3;
+      background: radial-gradient(circle at top left, #111936, #070a14 55%, #030408);
+      color: #f0f6fc;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 12px 12px 55px 12px;
-      gap: 12px;
+      padding: 16px;
+      gap: 16px;
     }
 
-    /* Header */
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 12px;
+      padding: 12px 18px;
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
     }
 
     .topbar h1 {
-      font-size: 1.15rem;
-      background: linear-gradient(90deg, #00f0ff, #a371f7);
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #00f0ff, #a855f7, #ff2e93);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 1px;
     }
 
-    .clock {
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       font-size: 0.9rem;
-      color: #8b949e;
-      font-family: monospace;
+      color: #94a3b8;
     }
 
-    /* Main Grid */
-    .dashboard {
+    .key-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      color: #00f0ff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .layout {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 16px;
       flex: 1;
     }
 
-    @media (min-width: 768px) {
-      .dashboard {
-        grid-template-columns: 320px 1fr;
+    @media (min-width: 820px) {
+      .layout {
+        grid-template-columns: 380px 1fr;
       }
     }
 
-    /* Left AI Panel */
-    .ai-panel {
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 16px;
-      padding: 18px 14px;
+    /* Left Siri Glass Card */
+    .assistant-card {
+      background: rgba(255, 255, 255, 0.035);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 26px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      position: relative;
-      overflow: hidden;
+      gap: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
 
-    .avatar-wrap {
-      position: relative;
-      width: 150px;
-      height: 150px;
+    .siri-orb {
+      width: 140px;
+      height: 140px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(163, 113, 247, 0.35), rgba(0, 240, 255, 0.1) 60%, transparent 75%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 35px rgba(163, 113, 247, 0.3);
-      animation: float 3s ease-in-out infinite;
-    }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-
-    .avatar-ring {
-      position: absolute;
-      width: 132px;
-      height: 132px;
-      border-radius: 50%;
-      border: 2px dashed rgba(0, 240, 255, 0.6);
-      animation: spin 12s linear infinite;
-    }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
-
-    .avatar-core {
-      font-size: 3.5rem;
-      z-index: 2;
-      filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.6));
-    }
-
-    .ai-speech {
-      width: 100%;
-      background: #0d1117;
-      border: 1px solid #30363d;
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      color: #c9d1d9;
-      text-align: center;
-      min-height: 60px;
-    }
-
-    .ai-controls {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-    }
-
-    button {
-      flex: 1;
-      background: #21262d;
-      color: #e6edf3;
-      border: 1px solid #30363d;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      background: radial-gradient(circle at 30% 30%, #00f0ff, #7c3aed 55%, #ff2e93);
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.45), 0 0 70px rgba(168, 85, 247, 0.35);
+      animation: breathe 3.5s ease-in-out infinite;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: transform 0.25s;
     }
 
-    button:active {
-      transform: scale(0.96);
+    .siri-orb.listening {
+      animation: pulseOrb 0.9s ease-in-out infinite;
+      box-shadow: 0 0 60px #ff2e93, 0 0 90px #00f0ff;
     }
 
-    button.primary {
-      background: linear-gradient(135deg, #238636, #2ea043);
-      border-color: #2ea043;
-      color: #fff;
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); filter: hue-rotate(0deg); }
+      50% { transform: scale(1.06); filter: hue-rotate(25deg); }
     }
 
-    button.listening {
-      background: #da3633;
-      border-color: #f85149;
-      color: #fff;
-      animation: pulse 1.2s infinite;
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
     }
 
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.6); }
-      50% { box-shadow: 0 0 0 10px rgba(248, 81, 73, 0); }
-    }
-
-    /* Right Workspace Panel */
-    .workspace {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    @media (min-width: 520px) {
-      .stats-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    .stat-card {
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .stat-card .label {
-      font-size: 0.72rem;
-      color: #8b949e;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .stat-card .value {
-      font-size: 1.5rem;
-      font-weight: bold;
-      margin-top: 4px;
-      color: #58a6ff;
-    }
-
-    .panel-card {
-      background: #161b22;
-      border: 1px solid #30363d;
-      border-radius: 14px;
+    .reply-box {
+      width: 100%;
+      min-height: 90px;
+      max-height: 180px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
       padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .panel-card h2 {
       font-size: 0.95rem;
-      color: #c9d1d9;
+      line-height: 1.55;
+      color: #e2e8f0;
+      text-align: center;
+    }
+
+    .ask-row {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* Progress Bars */
-    .project {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .project-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-    }
-
-    .badge {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 12px;
-      background: rgba(88, 166, 255, 0.15);
-      color: #58a6ff;
-    }
-
-    .bar-bg {
-      height: 6px;
-      background: #21262d;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 4px;
-      background: linear-gradient(90deg, #a371f7, #00f0ff);
-    }
-
-    /* Task List */
-    .task-input-row {
-      display: flex;
+      width: 100%;
       gap: 8px;
     }
 
-    .task-input-row input {
+    .ask-row input {
       flex: 1;
-      background: #0d1117;
-      border: 1px solid #30363d;
-      border-radius: 8px;
-      padding: 8px 10px;
-      color: #e6edf3;
-      font-size: 0.85rem;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 11px 14px;
+      color: #fff;
+      font-size: 0.9rem;
       outline: none;
     }
 
-    .task-input-row button {
-      flex: 0 0 auto;
-      padding: 8px 14px;
-      background: #238636;
-      border-color: #2ea043;
+    .btn {
+      background: linear-gradient(135deg, #00c6ff, #7c3aed);
+      border: none;
       color: #fff;
+      padding: 11px 16px;
+      border-radius: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-mic {
+      background: linear-gradient(135deg, #ff2e93, #a855f7);
+    }
+
+    /* Right Panels */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.035);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .glass-panel h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.85rem;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: #00f0ff;
     }
 
     .task-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 160px;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 200px;
       overflow-y: auto;
     }
 
     .task-item {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      background: #0d1117;
-      border: 1px solid #21262d;
-      border-radius: 8px;
-      font-size: 0.85rem;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      font-size: 0.88rem;
       cursor: pointer;
     }
 
     .task-item.done span {
       text-decoration: line-through;
-      color: #6e7681;
+      color: #64748b;
     }
 
-    #camPreview {
-      position: fixed;
-      top: 64px;
-      right: 16px;
-      width: 75px;
-      height: 100px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1px solid #00f0ff;
-      transform: scaleX(-1);
-      display: none;
-      z-index: 50;
+    .del-btn {
+      background: none;
+      border: none;
+      color: #f43f5e;
+      cursor: pointer;
+      font-size: 1rem;
     }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <h1>KUTTAAPPU WORK DASHBOARD</h1>
-    <div class="clock" id="clock">--:--:--</div>
+    <h1>KUTTAAPPU AI</h1>
+    <div class="top-right">
+      <span id="clock">--:--:--</span>
+      <button class="key-btn" id="apiKeyBtn">🧠 AI Brain</button>
+    </div>
   </div>
 
-  <video id="camPreview" playsinline muted></video>
-
-  <div class="dashboard">
-    <!-- Left: AI Character Panel -->
-    <div class="ai-panel">
-      <div class="avatar-wrap" id="avatarWrap">
-        <div class="avatar-ring"></div>
-        <div class="avatar-core">🤖</div>
+  <div class="layout">
+    <!-- Left Assistant -->
+    <div class="assistant-card">
+      <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
+      <div class="reply-box" id="replyBox">
+        "ഹലോ! ഓർബിൽ തൊട്ടോ താഴെ ടൈപ്പ് ചെയ്തോ എന്നോട് എന്തും ചോദിക്കാം."
       </div>
-
-      <div class="ai-speech" id="aiSpeech">
-        "പറയൂ കൊച്ചുമുതലാളി, ഇന്ന് എന്തൊക്കെയാ നമ്മുടെ പ്ലാൻ?"
-      </div>
-
-      <div class="ai-controls">
-        <button class="primary" id="micBtn">🎤 Voice</button>
-        <button id="camBtn">📷 Hand</button>
+      <div class="ask-row">
+        <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
+        <button class="btn" id="sendBtn">Send</button>
+        <button class="btn btn-mic" id="micBtn">🎤</button>
       </div>
     </div>
 
-    <!-- Right: Stats, Projects & Tasks -->
-    <div class="workspace">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="label">Projects</div>
-          <div class="value">4</div>
-        </div>
-        <div class="stat-card">
-          <div class="label">In Progress</div>
-          <div class="value" style="color:#a371f7;">2</div>
-        </div>
-        <div class="stat-card">
-          <div class="label">Open Tasks</div>
-          <div class="value" id="taskCount" style="color:#f5c04f;">3</div>
-        </div>
-        <div class="stat-card">
-          <div class="label">AI Status</div>
-          <div class="value" style="color:#3fb950; font-size:1.1rem; margin-top:8px;">ONLINE</div>
+    <!-- Right Workspace -->
+    <div class="right-col">
+      <div class="glass-panel">
+        <h2>⚡ Quick Commands</h2>
+        <div class="quick-grid">
+          <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
+          <div class="chip" data-cmd="ഇന്നത്തെ തീയതി എന്താണ്?">📅 തീയതി</div>
+          <div class="chip" data-cmd="ഒരു തമാശ പറയൂ">😄 തമാശ</div>
+          <div class="chip" data-cmd="എനിക്ക് ഒരു പുതിയ ഐഡിയ തരൂ">💡 ഐഡിയ</div>
+          <div class="chip" data-cmd="യൂട്യൂബ് തുറക്കൂ">▶️ YouTube</div>
+          <div class="chip" data-cmd="ഗൂഗിൾ തുറക്കൂ">🌐 Google</div>
         </div>
       </div>
 
-      <div class="panel-card">
-        <h2>🚀 Active Projects</h2>
-        <div class="project">
-          <div class="project-top">
-            <span>Kuttaappu AI Dashboard</span>
-            <span class="badge">85%</span>
-          </div>
-          <div class="bar-bg"><div class="bar-fill" style="width:85%"></div></div>
+      <div class="glass-panel">
+        <h2><span>✅ നിങ്ങളുടെ ടാസ്കുകൾ</span><span id="taskCount">0</span></h2>
+        <div class="ask-row">
+          <input type="text" id="taskInput" placeholder="പുതിയ ടാസ്ക് ചേർക്കൂ..." />
+          <button class="btn" id="addTaskBtn">+ Add</button>
         </div>
-        <div class="project">
-          <div class="project-top">
-            <span>Shameel's Playzone Games</span>
-            <span class="badge">60%</span>
-          </div>
-          <div class="bar-bg"><div class="bar-fill" style="width:60%"></div></div>
-        </div>
-        <div class="project">
-          <div class="project-top">
-            <span>CapCut Reels & Edits</span>
-            <span class="badge">40%</span>
-          </div>
-          <div class="bar-bg"><div class="bar-fill" style="width:40%"></div></div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <h2>✅ Today's Tasks</h2>
-        <div class="task-input-row">
-          <input type="text" id="taskInput" placeholder="പുതിയ ടാസ്ക് എഴുതൂ..." />
-          <button id="addTaskBtn">+ Add</button>
-        </div>
-        <ul class="task-list" id="taskList">
-          <li class="task-item"><span>കുട്ടാപ്പു ഡാഷ്ബോർഡ് ടെസ്റ്റ് ചെയ്യുക</span></li>
-          <li class="task-item"><span>പുതിയ ഗെയിം അപ്‌ഡേറ്റ് പ്ലാൻ ചെയ്യുക</span></li>
-          <li class="task-item"><span>CapCut ബീറ്റ്-സിങ്ക് വീഡിയോ എഡിറ്റ്</span></li>
-        </ul>
+        <ul class="task-list" id="taskList"></ul>
       </div>
     </div>
   </div>
 
   <script>
     const clockEl = document.getElementById('clock');
-    const aiSpeech = document.getElementById('aiSpeech');
+    const orb = document.getElementById('orb');
+    const replyBox = document.getElementById('replyBox');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
-    const camBtn = document.getElementById('camBtn');
-    const videoEl = document.getElementById('camPreview');
-    const avatarWrap = document.getElementById('avatarWrap');
+    const apiKeyBtn = document.getElementById('apiKeyBtn');
     const taskInput = document.getElementById('taskInput');
     const addTaskBtn = document.getElementById('addTaskBtn');
     const taskList = document.getElementById('taskList');
     const taskCount = document.getElementById('taskCount');
 
-    // Live Clock
-    function updateClock() {
+    // Clock
+    setInterval(() => {
       clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
+    }, 1000);
 
-    // Task Manager
-    function updateCount() {
-      const open = taskList.querySelectorAll('.task-item:not(.done)').length;
-      taskCount.textContent = open;
+    // Optional Gemini API Key for real Siri-like brain
+    let geminiKey = localStorage.getItem('kuttaappu_gemini_key') || '';
+    function updateKeyStatus() {
+      apiKeyBtn.textContent = geminiKey ? '✅ AI Brain On' : '🧠 AI Brain';
     }
+    updateKeyStatus();
 
-    taskList.addEventListener('click', (e) => {
-      const li = e.target.closest('.task-item');
-      if (li) {
-        li.classList.toggle('done');
-        updateCount();
+    apiKeyBtn.addEventListener('click', () => {
+      const k = prompt('Google AI Studio-ൽ നിന്നുള്ള നിങ്ങളുടെ ഫ്രീ Gemini API Key ഇവിടെ പേസ്റ്റ് ചെയ്യൂ (ഒഴിവാക്കാൻ Cancel അമർത്തുക):', geminiKey);
+      if (k !== null) {
+        geminiKey = k.trim();
+        localStorage.setItem('kuttaappu_gemini_key', geminiKey);
+        updateKeyStatus();
       }
     });
 
-    addTaskBtn.addEventListener('click', () => {
-      const val = taskInput.value.trim();
-      if (!val) return;
-      const li = document.createElement('li');
-      li.className = 'task-item';
-      li.innerHTML = `<span>${val}</span>`;
-      taskList.prepend(li);
-      taskInput.value = '';
-      updateCount();
-    });
-
-    // AI Smart Replies
-    const ideas = [
-      "നമുക്ക് ഷമീൽ പ്ലേസോണിൽ ഒരു പുതിയ മിനി ഗെയിം ചേർത്താലോ?",
-      "CapCut-ൽ ഒരു കിടിലൻ ബീറ്റ്-സിങ്ക് റീൽ എഡിറ്റ് ചെയ്യാം!",
-      "Today's Tasks ലിസ്റ്റിൽ ഇന്നത്തെ പ്രധാന കാര്യങ്ങൾ ആഡ് ചെയ്യാം.",
-      "ഒരു ചെറിയ ബ്രേക്ക് എടുത്ത് കുറച്ചു നേരം റിലാക്സ് ചെയ്യൂ, എന്നിട്ട് തുടങ്ങാം!"
-    ];
-    let ideaIdx = 0;
-
-    function speak(text) {
-      aiSpeech.textContent = `"${text}"`;
+    // Speak & Display
+    function respond(text) {
+      replyBox.textContent = text;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
@@ -477,74 +333,138 @@
       }
     }
 
-    // Malayalam Voice Recognition
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const rec = new SpeechRecognition();
-      rec.lang = 'ml-IN';
-      rec.interimResults = false;
-
-      micBtn.addEventListener('click', () => {
-        try {
-          rec.start();
-          micBtn.classList.add('listening');
-          aiSpeech.textContent = "കേൾക്കുന്നു... സംസാരിക്കൂ കൊച്ചുമുതലാളി!";
-        } catch (e) {}
+    // Saved Tasks (No fixed dummy tasks!)
+    let tasks = JSON.parse(localStorage.getItem('kuttaappu_tasks') || '[]');
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach((t, i) => {
+        const li = document.createElement('li');
+        li.className = 'task-item' + (t.done ? ' done' : '');
+        li.innerHTML = `<span>${t.text}</span><button class="del-btn" data-i="${i}">×</button>`;
+        li.querySelector('span').onclick = () => {
+          tasks[i].done = !tasks[i].done;
+          saveTasks();
+        };
+        li.querySelector('.del-btn').onclick = () => {
+          tasks.splice(i, 1);
+          saveTasks();
+        };
+        taskList.appendChild(li);
       });
+      taskCount.textContent = tasks.filter(t => !t.done).length + ' open';
+    }
+    function saveTasks() {
+      localStorage.setItem('kuttaappu_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+    addTaskBtn.onclick = () => {
+      const v = taskInput.value.trim();
+      if (!v) return;
+      tasks.unshift({ text: v, done: false });
+      taskInput.value = '';
+      saveTasks();
+    };
+    renderTasks();
 
-      rec.onresult = (e) => {
-        micBtn.classList.remove('listening');
-        const cmd = e.results[0][0].transcript.toLowerCase();
-        if (cmd.includes('എന്താണ് ചെയ്യേണ്ടത്') || cmd.includes('എന്തൊക്കെ ചെയ്യാനാകും') || cmd.includes('ഐഡിയ') || cmd.includes('പ്ലാൻ')) {
-          speak(ideas[ideaIdx++ % ideas.length]);
-        } else if (cmd.includes('സമയം')) {
-          speak(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
-        } else if (cmd.includes('കുട്ടാപ്പു') || cmd.includes('ഹലോ')) {
-          speak("പറയൂ കൊച്ചുമുതലാളി! ഞാൻ ഇവിടെ തന്നെയുണ്ട്, എന്താണ് ചെയ്യേണ്ടത്?");
-        } else if (cmd.includes('യൂട്യൂബ്')) {
-          speak("യൂട്യൂബ് തുറക്കുന്നു!");
-          window.open('https://www.youtube.com', '_blank');
-        } else {
-          speak(`നിങ്ങൾ പറഞ്ഞത്: ${cmd}. പുതിയ ടാസ്ക് ആഡ് ചെയ്യണോ?`);
-        }
-      };
+    // Quick Chips
+    document.querySelectorAll('.chip').forEach(c => {
+      c.onclick = () => processCommand(c.dataset.cmd);
+    });
 
-      rec.onerror = () => micBtn.classList.remove('listening');
-      rec.onend = () => micBtn.classList.remove('listening');
-    } else {
-      micBtn.disabled = true;
+    const jokes = [
+      "പ്രോഗ്രാമർമാർക്ക് ഇരുട്ട് ഇഷ്ടമാണെന്തുകൊണ്ടാ? ലൈറ്റ് ഇട്ടാൽ ബഗ്സ് വരും!",
+      "കമ്പ്യൂട്ടറിന് എന്തുകൊണ്ടാണ് തണുക്കുന്നത്? അതിന്റെ വിൻഡോസ് തുറന്നുകിടക്കുകയാണ്!",
+      "ഫോണിന്റെ ബാറ്ററി തീരാറാകുമ്പോൾ അതിന്റെ ചാർജറിനെക്കാൾ വേഗത്തിൽ നമ്മളാ ഓടുന്നത്!"
+    ];
+    const ideas = [
+      "നിങ്ങളുടെ ഫോണിൽ ഒരു പുതിയ ഗെയിം ലെവൽ ഡിസൈൻ ചെയ്താലോ?",
+      "കുറച്ചു നേരം നല്ലൊരു പാട്ട് കേട്ട് റിലാക്സ് ചെയ്യൂ.",
+      "ഇന്ന് ചെയ്യാനുള്ള പ്രധാന കാര്യം ടാസ്ക് ലിസ്റ്റിൽ എഴുതി വെക്കാം!",
+      "പുതിയൊരു ടെക് ടോപ്പിക് YouTube-ൽ നോക്കി പഠിക്കാം."
+    ];
+
+    async function processCommand(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+      const low = cmd.toLowerCase();
+
+      // Local instant commands
+      if (low.includes('സമയം') || low.includes('time')) {
+        return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
+      }
+      if (low.includes('തീയതി') || low.includes('date')) {
+        return respond(`ഇന്നത്തെ തീയതി ${new Date().toLocaleDateString('ml-IN')} ആണ്.`);
+      }
+      if (low.includes('യൂട്യൂബ്') || low.includes('youtube')) {
+        window.open('https://www.youtube.com', '_blank');
+        return respond('YouTube തുറക്കുന്നു!');
+      }
+      if (low.includes('ഗൂഗിൾ') || low.includes('google')) {
+        window.open('https://www.google.com', '_blank');
+        return respond('Google തുറക്കുന്നു!');
+      }
+      if (low.includes('തമാശ') || low.includes('ജോക്ക്') || low.includes('joke')) {
+        return respond(jokes[Math.floor(Math.random() * jokes.length)]);
+      }
+      if (low.includes('ഐഡിയ') || low.includes('idea') || low.includes('എന്താണ് ചെയ്യേണ്ടത്')) {
+        return respond(ideas[Math.floor(Math.random() * ideas.length)]);
+      }
+
+      // Simple Math check (e.g. 25 * 4 or 10 + 5)
+      if (/^[0-9\s\+\-\*\/\.]+$/.test(cmd)) {
+        try {
+          const res = Function('"use strict";return (' + cmd + ')')();
+          return respond(`ഉത്തരം: ${res}`);
+        } catch {}
+      }
+
+      // If Gemini API Key is connected -> Real Siri-like answer!
+      if (geminiKey) {
+        replyBox.textContent = 'ആലോചിക്കുന്നു...';
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
+            })
+          });
+          const data = await r.json();
+          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (ans) return respond(ans.trim());
+        } catch {}
+      }
+
+      // Fallback search link
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(cmd)}`, '_blank');
+      respond(`"${cmd}" എന്ന് Google-ൽ തിരയുന്നു. നേരിട്ട് മറുപടി കിട്ടാൻ മുകളിലെ "🧠 AI Brain" ബട്ടണിൽ ഒരു ഫ്രീ Gemini API Key ചേർക്കൂ!`);
     }
 
-    // Hand Tracking (Moves Avatar Glow)
-    let camOn = false;
-    camBtn.addEventListener('click', () => {
-      if (camOn) return;
-      camOn = true;
-      camBtn.textContent = "⏳...";
-      const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-      hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6 });
-      hands.onResults(res => {
-        if (res.multiHandLandmarks?.length) {
-          const lm = res.multiHandLandmarks[0][8];
-          const x = (0.5 - lm.x) * 40;
-          const y = (lm.y - 0.5) * 30;
-          avatarWrap.style.transform = `translate(${x}px, ${y}px) scale(1.08)`;
-        }
-      });
-      const cam = new Camera(videoEl, {
-        onFrame: async () => await hands.send({ image: videoEl }),
-        facingMode: 'user',
-        width: 240,
-        height: 180
-      });
-      cam.start().then(() => {
-        videoEl.style.display = 'block';
-        camBtn.textContent = "✅ On";
-      }).catch(() => {
-        camOn = false;
-        camBtn.textContent = "📷 Hand";
-      });
-    });
+    sendBtn.onclick = () => { processCommand(textInput.value); textInput.value = ''; };
+    textInput.onkeydown = (e) => { if (e.key === 'Enter') sendBtn.click(); };
+
+    // Voice Recognition
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      const rec = new SR();
+      rec.lang = 'ml-IN';
+      rec.interimResults = false;
+      const startMic = () => {
+        try {
+          rec.start();
+          orb.classList.add('listening');
+          replyBox.textContent = 'കേൾക്കുന്നു... സംസാരിക്കൂ';
+        } catch {}
+      };
+      micBtn.onclick = startMic;
+      orb.onclick = startMic;
+      rec.onresult = (e) => {
+        orb.classList.remove('listening');
+        processCommand(e.results[0][0].transcript);
+      };
+      rec.onerror = () => orb.classList.remove('listening');
+      rec.onend = () => orb.classList.remove('listening');
+    }
   </script>
 </body>
 </html>
