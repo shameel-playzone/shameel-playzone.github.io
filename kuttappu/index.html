@@ -306,8 +306,10 @@
       clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }, 1000);
 
-    // Optional Gemini API Key for real Siri-like brain
+    // Optional Gemini API Key
     let geminiKey = localStorage.getItem('kuttaappu_gemini_key') || '';
+    let cachedModel = '';
+
     function updateKeyStatus() {
       apiKeyBtn.textContent = geminiKey ? '✅ AI Brain On' : '🧠 AI Brain';
     }
@@ -317,6 +319,7 @@
       const k = prompt('Google AI Studio-ൽ നിന്നുള്ള നിങ്ങളുടെ ഫ്രീ Gemini API Key ഇവിടെ പേസ്റ്റ് ചെയ്യൂ:', geminiKey);
       if (k !== null) {
         geminiKey = k.trim();
+        cachedModel = '';
         localStorage.setItem('kuttaappu_gemini_key', geminiKey);
         updateKeyStatus();
       }
@@ -383,6 +386,24 @@
       "പുതിയൊരു ടെക് ടോപ്പിക് YouTube-ൽ നോക്കി പഠിക്കാം."
     ];
 
+    // Auto-detect an available Gemini model for the user's API key
+    async function getWorkingModel() {
+      if (cachedModel) return cachedModel;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || 'Models list failed');
+      const models = (data.models || []).filter(m =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        m.name.includes('gemini')
+      );
+      if (!models.length) throw new Error('No compatible Gemini model found');
+      // Prefer flash models for speed
+      const preferred = models.find(m => m.name.includes('flash')) || models[0];
+      cachedModel = preferred.name; // e.g., "models/gemini-2.5-flash"
+      return cachedModel;
+    }
+
     async function processCommand(raw) {
       const cmd = raw.trim();
       if (!cmd) return;
@@ -410,7 +431,7 @@
         return respond(ideas[Math.floor(Math.random() * ideas.length)]);
       }
 
-      // Simple Math check (e.g. 25 * 4 or 10 + 5)
+      // Simple Math check
       if (/^[0-9\s\+\-\*\/\.]+$/.test(cmd)) {
         try {
           const res = Function('"use strict";return (' + cmd + ')')();
@@ -418,35 +439,27 @@
         } catch {}
       }
 
-      // If Gemini API Key is connected -> Real Siri-like answer inside the box!
+      // Call Gemini AI dynamically inside the box
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
-        const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-        let lastErr = '';
-
-        for (const model of models) {
-          try {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
-              })
-            });
-            const data = await r.json();
-            const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (ans) {
-              return respond(ans.trim());
-            }
-            if (data?.error?.message) lastErr = data.error.message;
-          } catch (e) {
-            lastErr = e.message;
-          }
+        try {
+          const modelName = await getWorkingModel();
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent?key=${geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
+            })
+          });
+          const data = await r.json();
+          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (ans) return respond(ans.trim());
+          return respond(`മറുപടി കിട്ടിയില്ല. കാരണം: ${data?.error?.message || 'അജ്ഞാത എറർ'}`);
+        } catch (e) {
+          return respond(`മറുപടി കിട്ടാൻ കഴിഞ്ഞില്ല. കാരണം: ${e.message}`);
         }
-        return respond(`മറുപടി കിട്ടാൻ കഴിഞ്ഞില്ല. കാരണം: ${lastErr || 'API Key ഒന്ന് ചെക്ക് ചെയ്യൂ!'}`);
       }
 
-      // No auto Google redirect!
       return respond(`നേരിട്ട് ഇവിടെ തന്നെ മറുപടി കിട്ടാൻ മുകളിലെ "🧠 AI Brain" ബട്ടണിൽ നിങ്ങളുടെ Gemini API Key പേസ്റ്റ് ചെയ്ത് OK അമർത്തൂ!`);
     }
 
