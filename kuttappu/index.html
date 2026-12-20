@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI • Mark 50 Holodesk</title>
+  <title>Kuttaappu AI • Iron Man Holodesk</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -71,8 +71,8 @@
     }
 
     .topbar h1 {
-      font-size: 1.1rem;
-      letter-spacing: 2.2px;
+      font-size: 1.05rem;
+      letter-spacing: 2px;
       background: linear-gradient(90deg, #00f0ff, #38bdf8, #a855f7);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -82,8 +82,8 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.85rem;
+      gap: 7px;
+      font-size: 0.82rem;
       color: #7dd3fc;
     }
 
@@ -91,9 +91,9 @@
       background: rgba(0, 240, 255, 0.12);
       border: 1px solid rgba(0, 240, 255, 0.45);
       color: #00f0ff;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 20px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       cursor: pointer;
       transition: 0.2s;
     }
@@ -214,7 +214,7 @@
       background: radial-gradient(circle at center, rgba(0, 180, 255, 0.12) 0%, rgba(2, 10, 24, 0.9) 70%);
       border: 1px solid rgba(0, 240, 255, 0.35);
       border-radius: 22px;
-      min-height: 450px;
+      min-height: 460px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -222,6 +222,10 @@
       overflow: hidden;
       box-shadow: inset 0 0 60px rgba(0, 240, 255, 0.15);
       transition: background 0.3s ease;
+    }
+
+    .holo-stage.blasting {
+      box-shadow: inset 0 0 90px rgba(0, 240, 255, 0.65), 0 0 30px rgba(0, 240, 255, 0.5);
     }
 
     .holo-grid-bg {
@@ -243,19 +247,18 @@
       justify-content: space-between;
       align-items: center;
       z-index: 6;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: #00f0ff;
       letter-spacing: 1px;
     }
 
-    /* Live Part Scanner Box */
     .scanner-badge {
       position: absolute;
       top: 40px;
       left: 14px;
       z-index: 6;
-      background: rgba(0, 20, 40, 0.8);
-      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(0, 20, 40, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.5);
       border-radius: 10px;
       padding: 6px 10px;
       font-size: 0.74rem;
@@ -264,9 +267,7 @@
       box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
     }
 
-    .scanner-badge.show {
-      display: block;
-    }
+    .scanner-badge.show { display: block; }
 
     .blueprint-wrapper {
       position: relative;
@@ -278,7 +279,7 @@
       height: 100%;
     }
 
-    .mark50-svg {
+    .suit-svg {
       width: 100%;
       height: 400px;
       max-width: 520px;
@@ -291,12 +292,27 @@
       transition: transform 0.35s ease, filter 0.15s;
     }
 
-    .suit-part.dragging {
-      transition: filter 0.15s;
-    }
+    .suit-part.dragging { transition: filter 0.15s; }
 
     .suit-part.grabbed {
       filter: drop-shadow(0 0 16px #ff2e93) drop-shadow(0 0 24px #00f0ff);
+    }
+
+    /* Repulsor Laser Beam Effects */
+    .repulsor-beam {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    .holo-stage.blasting .repulsor-beam {
+      opacity: 1;
+      animation: beamPulse 0.18s infinite alternate;
+    }
+
+    @keyframes beamPulse {
+      from { filter: drop-shadow(0 0 8px #00f0ff); }
+      to { filter: drop-shadow(0 0 22px #ffffff); }
     }
 
     .spin-slow {
@@ -309,15 +325,8 @@
       animation: spinRev 12s linear infinite;
     }
 
-    @keyframes spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes spinRev {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 
     #camFeed { display: none; }
 
@@ -340,7 +349,7 @@
       align-items: center;
       font-size: 0.72rem;
       color: #7dd3fc;
-      background: rgba(0, 15, 30, 0.72);
+      background: rgba(0, 15, 30, 0.74);
       border: 1px solid rgba(0, 240, 255, 0.28);
       border-radius: 10px;
       padding: 6px 12px;
@@ -432,11 +441,12 @@
   <div id="bgOverlay"></div>
 
   <div class="topbar">
-    <h1>KUTTAAPPU • MARK 50 HOLODESK</h1>
+    <h1>KUTTAAPPU • HOLODESK</h1>
     <div class="top-right">
       <span id="clock">--:--:--</span>
+      <button class="hud-btn" id="suitBtn">🛡 Suit: Mark 50</button>
       <button class="hud-btn" id="explodeBtn">💥 Explode</button>
-      <button class="hud-btn" id="resetSuitBtn">🔄 Reset Suit</button>
+      <button class="hud-btn" id="resetSuitBtn">🔄 Reset</button>
       <button class="hud-btn" id="holoBtn">🌌 Holodesk: Off</button>
       <button class="hud-btn" id="wakeBtn">🎙 Wake: Off</button>
       <button class="hud-btn" id="apiKeyBtn">🧠 AI Brain</button>
@@ -447,7 +457,7 @@
     <div class="assistant-card">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
-        "💥 Explode അമർത്തി നോക്കൂ!✌️ രണ്ട് വിരൽ കാണിച്ചാൽ സൂട്ട് താനേ യോജിക്കും!"
+        "🛡 Suit ബട്ടൺ തൊട്ട് Mark 50 / Mark 85 / Hulkbuster മാറ്റാം! ✋ കൈപ്പത്തി തുറന്നാൽ Repulsor Blast!"
       </div>
       <div class="ask-row">
         <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
@@ -459,7 +469,7 @@
     <div class="holo-stage" id="holoStage">
       <div class="holo-grid-bg"></div>
       <div class="holo-hud-top">
-        <span>STARK INDUSTRIES // MARK L (NANOTECH)</span>
+        <span id="suitTitle">STARK INDUSTRIES // MARK L (NANOTECH)</span>
         <span id="hudMetrics">HANDS: 0 / 2</span>
       </div>
 
@@ -469,7 +479,8 @@
       <canvas id="handCanvas"></canvas>
 
       <div class="blueprint-wrapper">
-        <svg class="mark50-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
+        <svg class="suit-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
+          <!-- Rotating HUD Rings -->
           <g class="spin-slow" opacity="0.45">
             <circle cx="150" cy="150" r="132" stroke-dasharray="14 6 2 6" stroke-width="1" />
             <circle cx="150" cy="150" r="112" stroke-dasharray="28 12" stroke-width="1.3" />
@@ -478,53 +489,25 @@
             <circle cx="150" cy="150" r="92" stroke-dasharray="5 7" stroke-width="1" />
           </g>
 
-          <g class="suit-part" id="part-helmet" data-name="Helmet" data-power="99%" data-info="HUD & Targeting Sensors Online">
-            <path d="M128 46 L140 34 L160 34 L172 46 L170 76 L160 94 L140 94 L130 76 Z" stroke-width="1.9" fill="rgba(0,240,255,0.16)" />
-            <path d="M135 60 L147 64 M165 60 L153 64" stroke="#ffffff" stroke-width="2.7" />
-            <path d="M140 76 L150 82 L160 76" stroke-width="1.2" opacity="0.8" />
-            <path d="M143 87 L157 87" stroke-width="1.3" />
-          </g>
+          <!-- Suit Parts Container (dynamically swapped by Suit Switcher) -->
+          <g id="suitPartsGroup"></g>
 
-          <g class="suit-part" id="part-chest" data-name="Arc Reactor Core" data-power="100%" data-info="Nanotech Power Output Optimal">
-            <path d="M130 94 L98 106 L108 134 L118 192 L126 236 L174 236 L182 192 L192 134 L202 106 L170 94 Z" fill="rgba(0,240,255,0.11)" stroke-width="1.7" />
-            <path d="M108 118 L134 128 M192 118 L166 128" opacity="0.75" />
-            <path d="M118 172 L140 182 L160 182 L182 172" opacity="0.65" />
-            <path d="M124 210 L176 210" stroke-dasharray="4 3" opacity="0.6" />
-            <polygon points="150,122 170,136 150,164 130,136" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="1.8" />
-            <polygon points="150,130 162,138 150,154 138,138" fill="#ffffff" stroke="#00f0ff" stroke-width="1.4" />
-          </g>
+          <!-- Repulsor Blast Beams (Left & Right) -->
+          <g class="repulsor-beam" id="laserLayer">
+            <circle cx="73" cy="245" r="22" fill="rgba(0,240,255,0.45)" stroke="#ffffff" stroke-width="2" />
+            <line x1="73" y1="245" x2="-40" y2="290" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" opacity="0.85" />
+            <line x1="73" y1="245" x2="-40" y2="290" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
 
-          <g class="suit-part" id="part-larm" data-name="Left Repulsor" data-power="96%" data-info="Nanotech Shield / Cannon Ready">
-            <path d="M98 106 L74 128 L60 198 L66 244 L80 242 L84 198 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M68 172 L86 176" opacity="0.7" />
-            <circle cx="73" cy="245" r="5" fill="#00f0ff" />
-            <circle cx="73" cy="245" r="2.2" fill="#ffffff" />
-          </g>
-
-          <g class="suit-part" id="part-rarm" data-name="Right Repulsor" data-power="98%" data-info="Plasma Blaster Calibrated">
-            <path d="M202 106 L226 128 L240 198 L234 244 L220 242 L216 198 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M232 172 L214 176" opacity="0.7" />
-            <circle cx="227" cy="245" r="5" fill="#00f0ff" />
-            <circle cx="227" cy="245" r="2.2" fill="#ffffff" />
-          </g>
-
-          <g class="suit-part" id="part-lleg" data-name="Left Thruster" data-power="94%" data-info="Flight Stabilizer Active">
-            <path d="M126 236 L116 346 L138 346 L147 262 L147 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M120 288 L143 288" opacity="0.75" />
-            <path d="M118 328 L138 328" opacity="0.6" />
-          </g>
-
-          <g class="suit-part" id="part-rleg" data-name="Right Thruster" data-power="95%" data-info="Boot Propulsion Nominal">
-            <path d="M153 236 L153 262 L162 346 L184 346 L174 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M157 288 L180 288" opacity="0.75" />
-            <path d="M162 328 L182 328" opacity="0.6" />
+            <circle cx="227" cy="245" r="22" fill="rgba(0,240,255,0.45)" stroke="#ffffff" stroke-width="2" />
+            <line x1="227" y1="245" x2="340" y2="290" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" opacity="0.85" />
+            <line x1="227" y1="245" x2="340" y2="290" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
           </g>
         </svg>
       </div>
 
       <div class="holo-status">
         <span id="trackStatus">Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)</span>
-        <span>Pinch = Grab & Scan | ✌️ Peace Sign = Auto Reset</span>
+        <span>✋ Open Palm = Repulsor Blast | Pinch = Scan | ✌️ = Reset</span>
       </div>
     </div>
 
@@ -533,9 +516,9 @@
         <h2>⚡ Quick Commands</h2>
         <div class="quick-grid">
           <div class="chip" data-cmd="explode">💥 Explode</div>
-          <div class="chip" data-cmd="reset suit">🔄 Reset Suit</div>
+          <div class="chip" data-cmd="next suit">🛡 Switch Suit</div>
+          <div class="chip" data-cmd="reset suit">🔄 Reset</div>
           <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
-          <div class="chip" data-cmd="ഒരു തമാശ പറയൂ">😄 തമാശ</div>
           <div class="chip" data-cmd="യൂട്യൂബ് തുറക്കൂ">▶️ YouTube</div>
           <div class="chip" data-cmd="ഗൂഗിൾ തുറക്കൂ">🌐 Google</div>
         </div>
@@ -561,6 +544,10 @@
     const micBtn = document.getElementById('micBtn');
     const wakeBtn = document.getElementById('wakeBtn');
     const holoBtn = document.getElementById('holoBtn');
+    const suitBtn = document.getElementById('suitBtn');
+    const suitTitle = document.getElementById('suitTitle');
+    const suitPartsGroup = document.getElementById('suitPartsGroup');
+    const holoStage = document.getElementById('holoStage');
     const explodeBtn = document.getElementById('explodeBtn');
     const resetSuitBtn = document.getElementById('resetSuitBtn');
     const scannerBadge = document.getElementById('scannerBadge');
@@ -576,18 +563,36 @@
     const taskList = document.getElementById('taskList');
     const taskCount = document.getElementById('taskCount');
 
-    function playBeep(freq = 880, dur = 0.06) {
+    function playBeep(freq = 880, dur = 0.06, type = 'sine') {
       try {
         const ac = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ac.createOscillator();
         const gain = ac.createGain();
-        osc.type = 'sine';
+        osc.type = type;
         osc.frequency.value = freq;
-        gain.gain.value = 0.04;
+        gain.gain.value = 0.05;
         osc.connect(gain);
         gain.connect(ac.destination);
         osc.start();
         setTimeout(() => { osc.stop(); ac.close(); }, dur * 1000);
+      } catch {}
+    }
+
+    function playRepulsorSFX() {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(1400, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, ac.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.08, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.36);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.37);
+        setTimeout(() => ac.close(), 420);
       } catch {}
     }
 
@@ -621,7 +626,110 @@
       }
     }
 
-    // === MODULAR SUIT PARTS + EXPLODED VIEW + SCANNER ===
+    // === MULTIPLE SUITS DATA (Mark 50, Mark 85, Hulkbuster) ===
+    const SUITS = [
+      {
+        name: 'Mark 50',
+        title: 'STARK INDUSTRIES // MARK L (NANOTECH)',
+        color: '#00f0ff',
+        svg: `
+          <g class="suit-part" id="part-helmet" data-name="Helmet" data-power="99%" data-info="Nanotech HUD Online">
+            <path d="M128 46 L140 34 L160 34 L172 46 L170 76 L160 94 L140 94 L130 76 Z" stroke-width="1.9" fill="rgba(0,240,255,0.16)" />
+            <path d="M135 60 L147 64 M165 60 L153 64" stroke="#ffffff" stroke-width="2.7" />
+            <path d="M140 76 L150 82 L160 76" stroke-width="1.2" opacity="0.8" />
+          </g>
+          <g class="suit-part" id="part-chest" data-name="Arc Reactor Core" data-power="100%" data-info="Kite Nanotech Housing">
+            <path d="M130 94 L98 106 L108 134 L118 192 L126 236 L174 236 L182 192 L192 134 L202 106 L170 94 Z" fill="rgba(0,240,255,0.11)" stroke-width="1.7" />
+            <polygon points="150,122 170,136 150,164 130,136" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="1.8" />
+            <polygon points="150,130 162,138 150,154 138,138" fill="#ffffff" stroke="#00f0ff" stroke-width="1.4" />
+          </g>
+          <g class="suit-part" id="part-larm" data-name="Left Repulsor" data-power="96%" data-info="Nanotech Shield Ready">
+            <path d="M98 106 L74 128 L60 198 L66 244 L80 242 L84 198 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <circle cx="73" cy="245" r="5" fill="#00f0ff" />
+          </g>
+          <g class="suit-part" id="part-rarm" data-name="Right Repulsor" data-power="98%" data-info="Plasma Blaster Calibrated">
+            <path d="M202 106 L226 128 L240 198 L234 244 L220 242 L216 198 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <circle cx="227" cy="245" r="5" fill="#00f0ff" />
+          </g>
+          <g class="suit-part" id="part-lleg" data-name="Left Thruster" data-power="94%" data-info="Flight Stabilizer Active">
+            <path d="M126 236 L116 346 L138 346 L147 262 L147 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M120 288 L143 288" opacity="0.75" />
+          </g>
+          <g class="suit-part" id="part-rleg" data-name="Right Thruster" data-power="95%" data-info="Boot Propulsion Nominal">
+            <path d="M153 236 L153 262 L162 346 L184 346 L174 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M157 288 L180 288" opacity="0.75" />
+          </g>
+        `
+      },
+      {
+        name: 'Mark 85',
+        title: 'STARK INDUSTRIES // MARK LXXXV (ENDGAME)',
+        color: '#38bdf8',
+        svg: `
+          <g class="suit-part" id="part-helmet" data-name="Helmet MK-85" data-power="100%" data-info="Classic Gold-Titanium Visor">
+            <path d="M126 52 L138 38 L162 38 L174 52 L170 86 L158 98 L142 98 L130 86 Z" stroke-width="1.9" fill="rgba(56,189,248,0.15)" />
+            <path d="M133 65 L146 68 M167 65 L154 68" stroke="#ffffff" stroke-width="2.6" />
+            <path d="M142 86 L158 86" stroke-width="1.2" />
+          </g>
+          <g class="suit-part" id="part-chest" data-name="Chest Reactor MK-85" data-power="100%" data-info="Nano Lightning Refocuser">
+            <path d="M128 98 L98 112 L108 134 L120 198 L126 240 L174 240 L180 198 L192 134 L202 112 L172 98 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.7" />
+            <polygon points="150,130 166,140 162,158 138,158 134,140" fill="rgba(56,189,248,0.32)" stroke="#ffffff" stroke-width="1.8" />
+            <circle cx="150" cy="146" r="7" fill="#ffffff" stroke="#38bdf8" stroke-width="2" />
+          </g>
+          <g class="suit-part" id="part-larm" data-name="Left Gauntlet" data-power="99%" data-info="Nano Shield & Repulsor">
+            <path d="M98 112 L70 142 L58 212 L68 250 L84 246 L82 210 L108 134 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
+            <circle cx="76" cy="252" r="5" fill="#38bdf8" />
+          </g>
+          <g class="suit-part" id="part-rarm" data-name="Right Gauntlet" data-power="100%" data-info="Infinity Stone Ready">
+            <path d="M202 112 L230 142 L242 212 L232 250 L216 246 L218 210 L192 134 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
+            <circle cx="224" cy="252" r="5" fill="#38bdf8" />
+          </g>
+          <g class="suit-part" id="part-lleg" data-name="Left Leg MK-85" data-power="97%" data-info="Reinforced Flight Thruster">
+            <path d="M126 240 L118 345 L140 345 L148 265 L148 240 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
+            <path d="M119 295 L143 295" opacity="0.7" />
+          </g>
+          <g class="suit-part" id="part-rleg" data-name="Right Leg MK-85" data-power="97%" data-info="Reinforced Flight Thruster">
+            <path d="M152 240 L152 265 L160 345 L182 345 L174 240 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
+            <path d="M157 295 L181 295" opacity="0.7" />
+          </g>
+        `
+      },
+      {
+        name: 'Hulkbuster',
+        title: 'STARK INDUSTRIES // MARK XLIV (HULKBUSTER)',
+        color: '#f59e0b',
+        svg: `
+          <g class="suit-part" id="part-helmet" data-name="Heavy Helmet" data-power="100%" data-info="Veronica Armor Dome">
+            <path d="M120 62 L134 42 L166 42 L180 62 L176 92 L124 92 Z" stroke="#f59e0b" stroke-width="2.2" fill="rgba(245,158,11,0.18)" />
+            <path d="M132 70 L146 72 M168 70 L154 72" stroke="#ffffff" stroke-width="3" />
+          </g>
+          <g class="suit-part" id="part-chest" data-name="Heavy Arc Torso" data-power="100%" data-info="Dual Auxiliary Reactors">
+            <path d="M112 92 L78 112 L88 188 L108 242 L192 242 L212 188 L222 112 L188 92 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
+            <circle cx="150" cy="148" r="18" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="2.2" />
+            <circle cx="116" cy="142" r="7" fill="rgba(0,240,255,0.4)" stroke="#ffffff" stroke-width="1.2" />
+            <circle cx="184" cy="142" r="7" fill="rgba(0,240,255,0.4)" stroke="#ffffff" stroke-width="1.2" />
+          </g>
+          <g class="suit-part" id="part-larm" data-name="Left Jackhammer Arm" data-power="100%" data-info="Heavy Impact Piston">
+            <path d="M78 112 L42 132 L34 218 L48 258 L76 254 L84 196 L88 148 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
+            <circle cx="62" cy="252" r="8" fill="#00f0ff" />
+          </g>
+          <g class="suit-part" id="part-rarm" data-name="Right Jackhammer Arm" data-power="100%" data-info="Heavy Impact Piston">
+            <path d="M222 112 L258 132 L266 218 L252 258 L224 254 L216 196 L212 148 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
+            <circle cx="238" cy="252" r="8" fill="#00f0ff" />
+          </g>
+          <g class="suit-part" id="part-lleg" data-name="Left Heavy Leg" data-power="98%" data-info="Hydraulic Shock Absorber">
+            <path d="M108 242 L98 352 L138 352 L145 270 L145 242 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
+          </g>
+          <g class="suit-part" id="part-rleg" data-name="Right Heavy Leg" data-power="98%" data-info="Hydraulic Shock Absorber">
+            <path d="M155 242 L155 270 L162 352 L202 352 L192 242 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
+          </g>
+        `
+      }
+    ];
+
+    let currentSuitIdx = 0;
+    let parts = [];
+
     const explodeOffsets = {
       'part-helmet': { x: 0, y: -42 },
       'part-chest':  { x: 0, y: 0 },
@@ -631,22 +739,34 @@
       'part-rleg':   { x: 34, y: 36 }
     };
 
-    const parts = Array.from(document.querySelectorAll('.suit-part')).map(el => ({
-      el,
-      id: el.id,
-      name: el.dataset.name,
-      power: el.dataset.power,
-      info: el.dataset.info,
-      dx: 0,
-      dy: 0,
-      heldBy: null
-    }));
+    function loadSuit(idx, speakIt = false) {
+      currentSuitIdx = (idx + SUITS.length) % SUITS.length;
+      const suit = SUITS[currentSuitIdx];
+      suitPartsGroup.innerHTML = suit.svg;
+      suitTitle.textContent = suit.title;
+      suitBtn.textContent = `🛡 Suit: ${suit.name}`;
+      parts = Array.from(suitPartsGroup.querySelectorAll('.suit-part')).map(el => ({
+        el,
+        id: el.id,
+        name: el.dataset.name,
+        power: el.dataset.power,
+        info: el.dataset.info,
+        dx: 0,
+        dy: 0,
+        heldBy: null
+      }));
+      scannerBadge.classList.remove('show');
+      if (speakIt) {
+        playBeep(920, 0.08);
+        respond(`${suit.name} ഹോളോഗ്രാം ലോഡ് ചെയ്തു!`);
+      }
+    }
+
+    loadSuit(0, false);
+    suitBtn.addEventListener('click', () => loadSuit(currentSuitIdx + 1, true));
 
     function showScan(part) {
-      if (!part) {
-        scannerBadge.classList.remove('show');
-        return;
-      }
+      if (!part) { scannerBadge.classList.remove('show'); return; }
       scannerBadge.innerHTML = `<strong>⚡ ${part.name}</strong><br/>Power: ${part.power}<br/>${part.info}`;
       scannerBadge.classList.add('show');
     }
@@ -654,15 +774,13 @@
     function explodeSuit() {
       parts.forEach(p => {
         const off = explodeOffsets[p.id] || { x: 0, y: 0 };
-        p.dx = off.x;
-        p.dy = off.y;
-        p.heldBy = null;
+        p.dx = off.x; p.dy = off.y; p.heldBy = null;
         p.el.classList.remove('grabbed', 'dragging');
         p.el.setAttribute('transform', `translate(${p.dx}, ${p.dy})`);
       });
       playBeep(740, 0.08);
       setTimeout(() => playBeep(1040, 0.12), 80);
-      respond('എക്സ്പ്ലോഡഡ് വ്യൂ ഓൺ! ഏത് പാർട്ടിലും പിഞ്ച് ചെയ്ത് സ്കാൻ ചെയ്യാം.');
+      respond('എക്സ്പ്ലോഡഡ് വ്യൂ ഓൺ!');
     }
 
     let lastResetTime = 0;
@@ -673,23 +791,21 @@
 
       const anyMoved = parts.some(p => Math.abs(p.dx) > 2 || Math.abs(p.dy) > 2);
       parts.forEach(p => {
-        p.dx = 0;
-        p.dy = 0;
-        p.heldBy = null;
+        p.dx = 0; p.dy = 0; p.heldBy = null;
         p.el.classList.remove('grabbed', 'dragging');
         p.el.setAttribute('transform', 'translate(0, 0)');
       });
       showScan(null);
       if (anyMoved || !viaGesture) {
         playBeep(980, 0.12);
-        respond(viaGesture ? '✌️ പീസ് സൈൻ കണ്ടെത്തി! Mark 50 വീണ്ടും യോജിപ്പിച്ചു.' : 'Mark 50 വീണ്ടും പഴയതുപോലെ യോജിപ്പിച്ചു!');
+        respond(viaGesture ? `✌️ പീസ് സൈൻ കണ്ടെത്തി! ${SUITS[currentSuitIdx].name} വീണ്ടും യോജിപ്പിച്ചു.` : `${SUITS[currentSuitIdx].name} വീണ്ടും യോജിപ്പിച്ചു!`);
       }
     }
 
     explodeBtn.addEventListener('click', explodeSuit);
     resetSuitBtn.addEventListener('click', () => resetSuit(false));
 
-    // === UNIFIED HOLODESK + 2-HAND TRACKING SWITCH ===
+    // === UNIFIED HOLODESK + 2-HAND TRACKING ===
     let holodeskOn = false;
     let trackingOn = false;
     let bgStream = null;
@@ -705,47 +821,35 @@
           }
           bgCam.srcObject = bgStream;
           document.body.classList.add('holodesk-on');
-
           if (!trackingOn) {
             mpCamera = new Camera(camFeed, {
               onFrame: async () => { await hands.send({ image: camFeed }); },
-              width: 640,
-              height: 480
+              width: 640, height: 480
             });
             await mpCamera.start();
             trackingOn = true;
           }
-
           holoBtn.textContent = '🟢 Holodesk: On';
           holoBtn.classList.add('active');
           playBeep(1100, 0.1);
-          respond('Mark 50 ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് വിരൽ കാണിച്ചാൽ സൂട്ട് ഓട്ടോ റീസെറ്റ് ആകും.');
+          respond('ഹോളോഡെസ്ക് ഓൺ ആയി! കൈപ്പത്തി തുറന്നാൽ റിപ്പൾസർ ബ്ലാസ്റ്റ് വരും.');
         } catch {
-          holodeskOn = false;
-          trackingOn = false;
+          holodeskOn = false; trackingOn = false;
           document.body.classList.remove('holodesk-on');
           trackStatus.textContent = 'ക്യാമറ പെർമിഷൻ കിട്ടിയില്ല! (Allow Camera)';
-          respond('ക്യാമറ പെർമിഷൻ (Allow) കൊടുക്കൂ!');
         }
       } else {
         document.body.classList.remove('holodesk-on');
-        if (bgStream) {
-          bgStream.getTracks().forEach(t => t.stop());
-          bgStream = null;
-          bgCam.srcObject = null;
-        }
-        if (mpCamera) {
-          mpCamera.stop();
-          mpCamera = null;
-        }
+        if (bgStream) { bgStream.getTracks().forEach(t => t.stop()); bgStream = null; bgCam.srcObject = null; }
+        if (mpCamera) { mpCamera.stop(); mpCamera = null; }
         trackingOn = false;
+        holoStage.classList.remove('blasting');
         ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
         hudMetrics.textContent = 'HANDS: 0 / 2';
         holoBtn.textContent = '🌌 Holodesk: Off';
         holoBtn.classList.remove('active');
         trackStatus.textContent = 'Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)';
         showScan(null);
-        playBeep(520, 0.09);
       }
     }
     holoBtn.addEventListener('click', () => setHolodesk(!holodeskOn));
@@ -776,31 +880,21 @@
 
     document.querySelectorAll('.chip').forEach(c => c.onclick = () => processCommand(c.dataset.cmd));
 
-    const jokes = [
-      "പ്രോഗ്രാമർമാർക്ക് ഇരുട്ട് ഇഷ്ടമാണെന്തുകൊണ്ടാ? ലൈറ്റ് ഇട്ടാൽ ബഗ്സ് വരും!",
-      "കമ്പ്യൂട്ടറിന് എന്തുകൊണ്ടാണ് തണുക്കുന്നത്? അതിന്റെ വിൻഡോസ് തുറന്നുകിടക്കുകയാണ്!",
-      "ഫോണിന്റെ ബാറ്ററി തീരാറാകുമ്പോൾ അതിന്റെ ചാർജറിനെക്കാൾ വേഗത്തിൽ നമ്മളാ ഓടുന്നത്!"
-    ];
-
     async function processCommand(raw) {
       const cmd = raw.trim();
       if (!cmd) return;
       const low = cmd.toLowerCase();
 
-      if (low.includes('explode') || low.includes('എക്സ്പ്ലോഡ്') || low.includes('വേർതിരിക്കൂ')) return explodeSuit();
-      if (low.includes('reset') || low.includes('റീസെറ്റ്') || low.includes('യോജിപ്പിക്കൂ')) return resetSuit(false);
-      if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) {
-        return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
-      }
-      if (low.includes('സമയം') || low.includes('time')) {
-        return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
-      }
-      if (low.includes('തീയതി') || low.includes('date')) {
-        return respond(`ഇന്നത്തെ തീയതി ${new Date().toLocaleDateString('ml-IN')} ആണ്.`);
-      }
+      if (low.includes('hulkbuster') || low.includes('ഹൾക്ക്')) return loadSuit(2, true);
+      if (low.includes('mark 85') || low.includes('85')) return loadSuit(1, true);
+      if (low.includes('mark 50') || low.includes('50')) return loadSuit(0, true);
+      if (low.includes('next suit') || low.includes('switch suit')) return loadSuit(currentSuitIdx + 1, true);
+      if (low.includes('explode') || low.includes('എക്സ്പ്ലോഡ്')) return explodeSuit();
+      if (low.includes('reset') || low.includes('റീസെറ്റ്')) return resetSuit(false);
+      if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
+      if (low.includes('സമയം') || low.includes('time')) return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
       if (low.includes('യൂട്യൂബ്') || low.includes('youtube')) { window.open('https://www.youtube.com', '_blank'); return respond('YouTube തുറക്കുന്നു!'); }
       if (low.includes('ഗൂഗിൾ') || low.includes('google')) { window.open('https://www.google.com', '_blank'); return respond('Google തുറക്കുന്നു!'); }
-      if (low.includes('തമാശ') || low.includes('joke')) return respond(jokes[Math.floor(Math.random() * jokes.length)]);
 
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
@@ -815,7 +909,7 @@
           const data = await r.json();
           const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (ans) return respond(ans.trim());
-          return respond(`മറുപടി കിട്ടിയില്ല. കാരണം: ${data?.error?.message || 'അജ്ഞാത എറർ'}`);
+          return respond(`മറുപടി കിട്ടിയില്ല: ${data?.error?.message || 'എറർ'}`);
         } catch (e) {
           return respond(`മറുപടി കിട്ടാൻ കഴിഞ്ഞില്ല: ${e.message}`);
         }
@@ -871,20 +965,21 @@
       rec.onend = () => { if (!awaitingCommand) orb.classList.remove('listening'); if (wakeWordMode) setTimeout(startWakeLoop, 400); };
     }
 
-    // === TWO-HAND TRACKING, PART SCANNER & PEACE SIGN AUTO-RESET ===
+    // === HAND TRACKING: 2-HAND GRAB + PEACE RESET + OPEN PALM REPULSOR BLAST ===
     const suitSvg = document.getElementById('suitSvg');
     const handState = [
       { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
       { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 }
     ];
+    let lastBlastTime = 0;
 
     function isPeaceSign(lm) {
-      // Index (8) & Middle (12) fingers extended, Ring (16) & Pinky (20) folded
-      const idxUp = lm[8].y < lm[6].y;
-      const midUp = lm[12].y < lm[10].y;
-      const ringDown = lm[16].y > lm[14].y;
-      const pinkyDown = lm[20].y > lm[18].y;
-      return idxUp && midUp && ringDown && pinkyDown;
+      return lm[8].y < lm[6].y && lm[12].y < lm[10].y && lm[16].y > lm[14].y && lm[20].y > lm[18].y;
+    }
+
+    function isOpenPalm(lm) {
+      // All 4 main fingers extended upright
+      return lm[8].y < lm[6].y && lm[12].y < lm[10].y && lm[16].y < lm[14].y && lm[20].y < lm[18].y;
     }
 
     function resizeCanvas() {
@@ -897,19 +992,11 @@
     const hands = new Hands({
       locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
     });
-    hands.setOptions({
-      maxNumHands: 2,
-      modelComplexity: 1,
-      minDetectionConfidence: 0.65,
-      minTrackingConfidence: 0.65
-    });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.65, minTrackingConfidence: 0.65 });
 
     function clientToSvgDelta(px, py) {
       const rect = suitSvg.getBoundingClientRect();
-      return {
-        x: (px / rect.width) * 300,
-        y: (py / rect.height) * 380
-      };
+      return { x: (px / rect.width) * 300, y: (py / rect.height) * 380 };
     }
 
     hands.onResults((results) => {
@@ -929,11 +1016,11 @@
 
       const activeNames = [];
       let scannedPart = null;
+      let anyOpenPalm = false;
 
       detected.forEach((lm, hIdx) => {
         if (hIdx > 1) return;
 
-        // Check Peace Sign (✌️) for Auto-Reset
         if (isPeaceSign(lm)) {
           resetSuit(true);
         }
@@ -942,6 +1029,10 @@
         const index = lm[8];
         const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
         const isPinching = pinchDist < 0.065;
+
+        if (!isPinching && isOpenPalm(lm)) {
+          anyOpenPalm = true;
+        }
 
         const cx = (1 - index.x) * handCanvas.width;
         const cy = index.y * handCanvas.height;
@@ -969,30 +1060,20 @@
           parts.forEach(p => {
             if (p.heldBy !== null && p.heldBy !== hIdx) return;
             const r = p.el.getBoundingClientRect();
-            const px = r.left + r.width / 2;
-            const py = r.top + r.height / 2;
-            const d = Math.hypot(clientX - px, clientY - py);
-            if (d < bestDist) {
-              bestDist = d;
-              bestPart = p;
-            }
+            const d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+            if (d < bestDist) { bestDist = d; bestPart = p; }
           });
           if (bestPart) {
-            st.part = bestPart;
-            bestPart.heldBy = hIdx;
+            st.part = bestPart; bestPart.heldBy = hIdx;
             bestPart.el.classList.add('grabbed', 'dragging');
-            st.startX = clientX;
-            st.startY = clientY;
-            st.startDx = bestPart.dx;
-            st.startDy = bestPart.dy;
+            st.startX = clientX; st.startY = clientY;
+            st.startDx = bestPart.dx; st.startDy = bestPart.dy;
             scannedPart = bestPart;
             playBeep(1200 + hIdx * 200, 0.05);
-            respond(`${bestPart.name}: പവർ ലെവൽ ${bestPart.power}`);
           }
         } else if (isPinching && st.part) {
           const delta = clientToSvgDelta(clientX - st.startX, clientY - st.startY);
-          st.part.dx = st.startDx + delta.x;
-          st.part.dy = st.startDy + delta.y;
+          st.part.dx = st.startDx + delta.x; st.part.dy = st.startDy + delta.y;
           st.part.el.setAttribute('transform', `translate(${st.part.dx.toFixed(1)}, ${st.part.dy.toFixed(1)})`);
           activeNames.push(st.part.name);
           scannedPart = st.part;
@@ -1005,14 +1086,24 @@
         st.pinching = isPinching;
       });
 
-      if (scannedPart) showScan(scannedPart);
-
-      if (activeNames.length > 0) {
-        trackStatus.textContent = `സ്കാനിംഗ് / മാറ്റുന്നത്: ${activeNames.join(' + ')} ✊`;
-      } else if (detected.length > 0) {
-        trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! ✌️ = Auto Reset`;
-      } else if (trackingOn) {
-        trackStatus.textContent = 'ക്യാമറയിലേക്ക് രണ്ട് കൈകളും കാണിക്കൂ...';
+      if (anyOpenPalm && activeNames.length === 0) {
+        holoStage.classList.add('blasting');
+        const now = Date.now();
+        if (now - lastBlastTime > 900) {
+          lastBlastTime = now;
+          playRepulsorSFX();
+        }
+        trackStatus.textContent = '💥 REPULSOR BLAST ACTIVE! (Open Palm Detected)';
+      } else {
+        holoStage.classList.remove('blasting');
+        if (scannedPart) showScan(scannedPart);
+        if (activeNames.length > 0) {
+          trackStatus.textContent = `സ്കാനിംഗ് / മാറ്റുന്നത്: ${activeNames.join(' + ')} ✊`;
+        } else if (detected.length > 0) {
+          trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! ✋ = Blast | ✌️ = Reset`;
+        } else if (trackingOn) {
+          trackStatus.textContent = 'ക്യാമറയിലേക്ക് രണ്ട് കൈകളും കാണിക്കൂ...';
+        }
       }
     });
   </script>
