@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI • Mark 85 Holodesk</title>
+  <title>Kuttaappu AI • Mark 50 Holodesk</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -258,7 +258,7 @@
       height: 100%;
     }
 
-    .mark85-svg {
+    .mark50-svg {
       width: 100%;
       height: 400px;
       max-width: 520px;
@@ -408,7 +408,7 @@
   <div id="bgOverlay"></div>
 
   <div class="topbar">
-    <h1>KUTTAAPPU • MARK 85 HOLODESK</h1>
+    <h1>KUTTAAPPU • MARK 50 HOLODESK</h1>
     <div class="top-right">
       <span id="clock">--:--:--</span>
       <button class="hud-btn" id="resetSuitBtn">🔄 Reset Suit</button>
@@ -422,7 +422,7 @@
     <div class="assistant-card">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
-        "മുകളിലെ '🌌 Holodesk' ഓൺ ആക്കിയാൽ 2-Hand Tracking താനേ റെഡിയാകും!"
+        "Mark 50 നാനോടെക് റെഡി! മുകളിലെ '🌌 Holodesk' ഓൺ ആക്കിയാൽ 2-Hand Tracking താനേ റെഡിയാകും!"
       </div>
       <div class="ask-row">
         <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
@@ -434,7 +434,7 @@
     <div class="holo-stage" id="holoStage">
       <div class="holo-grid-bg"></div>
       <div class="holo-hud-top">
-        <span>STARK INDUSTRIES // MODULAR MARK LXXXV</span>
+        <span>STARK INDUSTRIES // MARK L (NANOTECH)</span>
         <span id="hudMetrics">HANDS: 0 / 2</span>
       </div>
 
@@ -442,47 +442,65 @@
       <canvas id="handCanvas"></canvas>
 
       <div class="blueprint-wrapper">
-        <svg class="mark85-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
+        <svg class="mark50-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
+          <!-- Rotating Nanotech HUD Rings -->
           <g class="spin-slow" opacity="0.45">
-            <circle cx="150" cy="150" r="128" stroke-dasharray="10 8" stroke-width="1" />
-            <circle cx="150" cy="150" r="110" stroke-dasharray="30 14 4 14" stroke-width="1.4" />
+            <circle cx="150" cy="150" r="132" stroke-dasharray="14 6 2 6" stroke-width="1" />
+            <circle cx="150" cy="150" r="112" stroke-dasharray="28 12" stroke-width="1.3" />
           </g>
           <g class="spin-rev" opacity="0.35">
-            <circle cx="150" cy="150" r="92" stroke-dasharray="6 6" stroke-width="1" />
+            <circle cx="150" cy="150" r="92" stroke-dasharray="5 7" stroke-width="1" />
           </g>
 
+          <!-- MARK 50 HELMET -->
           <g class="suit-part" id="part-helmet" data-name="Helmet">
-            <path d="M126 52 L138 38 L162 38 L174 52 L170 86 L158 98 L142 98 L130 86 Z" stroke-width="1.9" fill="rgba(0,240,255,0.14)" />
-            <path d="M133 65 L146 68 M167 65 L154 68" stroke="#ffffff" stroke-width="2.6" />
-            <path d="M142 86 L158 86" stroke-width="1.2" />
+            <path d="M128 46 L140 34 L160 34 L172 46 L170 76 L160 94 L140 94 L130 76 Z" stroke-width="1.9" fill="rgba(0,240,255,0.16)" />
+            <path d="M135 60 L147 64 M165 60 L153 64" stroke="#ffffff" stroke-width="2.7" />
+            <path d="M140 76 L150 82 L160 76" stroke-width="1.2" opacity="0.8" />
+            <path d="M143 87 L157 87" stroke-width="1.3" />
           </g>
 
+          <!-- MARK 50 CHEST & TRIANGULAR/KITE ARC REACTOR -->
           <g class="suit-part" id="part-chest" data-name="Chest Reactor">
-            <path d="M128 98 L98 112 L108 134 L120 198 L180 198 L192 134 L202 112 L172 98 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.7" />
-            <path d="M120 198 L126 240 L174 240 L180 198" fill="rgba(0,240,255,0.08)" />
-            <path d="M108 134 L132 146 M192 134 L168 146" opacity="0.7" />
-            <polygon points="150,130 166,140 162,158 138,158 134,140" fill="rgba(0,240,255,0.32)" stroke="#ffffff" stroke-width="1.8" />
-            <circle cx="150" cy="146" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
+            <!-- Sleek Nanotech Torso -->
+            <path d="M130 94 L98 106 L108 134 L118 192 L126 236 L174 236 L182 192 L192 134 L202 106 L170 94 Z" fill="rgba(0,240,255,0.11)" stroke-width="1.7" />
+            <!-- Nanotech Wing/Collar Lines -->
+            <path d="M108 118 L134 128 M192 118 L166 128" opacity="0.75" />
+            <path d="M118 172 L140 182 L160 182 L182 172" opacity="0.65" />
+            <path d="M124 210 L176 210" stroke-dasharray="4 3" opacity="0.6" />
+            <!-- Mark 50 Triangular/Kite Housing Arc Reactor -->
+            <polygon points="150,122 170,136 150,164 130,136" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="1.8" />
+            <polygon points="150,130 162,138 150,154 138,138" fill="#ffffff" stroke="#00f0ff" stroke-width="1.4" />
           </g>
 
+          <!-- MARK 50 LEFT ARM (Sleek Nanotech Cannon ready) -->
           <g class="suit-part" id="part-larm" data-name="Left Arm">
-            <path d="M98 112 L70 142 L58 212 L68 250 L84 246 L82 210 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <circle cx="76" cy="252" r="5" fill="#00f0ff" />
+            <path d="M98 106 L74 128 L60 198 L66 244 L80 242 L84 198 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M68 172 L86 176" opacity="0.7" />
+            <circle cx="73" cy="245" r="5" fill="#00f0ff" />
+            <circle cx="73" cy="245" r="2.2" fill="#ffffff" />
           </g>
 
+          <!-- MARK 50 RIGHT ARM -->
           <g class="suit-part" id="part-rarm" data-name="Right Arm">
-            <path d="M202 112 L230 142 L242 212 L232 250 L216 246 L218 210 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <circle cx="224" cy="252" r="5" fill="#00f0ff" />
+            <path d="M202 106 L226 128 L240 198 L234 244 L220 242 L216 198 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M232 172 L214 176" opacity="0.7" />
+            <circle cx="227" cy="245" r="5" fill="#00f0ff" />
+            <circle cx="227" cy="245" r="2.2" fill="#ffffff" />
           </g>
 
+          <!-- MARK 50 LEFT LEG -->
           <g class="suit-part" id="part-lleg" data-name="Left Leg">
-            <path d="M126 240 L118 345 L140 345 L148 265 L148 240 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M119 295 L143 295" opacity="0.7" />
+            <path d="M126 236 L116 346 L138 346 L147 262 L147 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M120 288 L143 288" opacity="0.75" />
+            <path d="M118 328 L138 328" opacity="0.6" />
           </g>
 
+          <!-- MARK 50 RIGHT LEG -->
           <g class="suit-part" id="part-rleg" data-name="Right Leg">
-            <path d="M152 240 L152 265 L160 345 L182 345 L174 240 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M157 295 L181 295" opacity="0.7" />
+            <path d="M153 236 L153 262 L162 346 L184 346 L174 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
+            <path d="M157 288 L180 288" opacity="0.75" />
+            <path d="M162 328 L182 328" opacity="0.6" />
           </g>
         </svg>
       </div>
@@ -602,7 +620,7 @@
         p.el.classList.remove('grabbed');
       });
       playBeep(980, 0.12);
-      respond('സൂട്ട് വീണ്ടും പഴയതുപോലെ യോജിപ്പിച്ചു!');
+      respond('Mark 50 വീണ്ടും പഴയതുപോലെ യോജിപ്പിച്ചു!');
     }
     resetSuitBtn.addEventListener('click', resetSuit);
 
@@ -636,7 +654,7 @@
           holoBtn.textContent = '🟢 Holodesk: On';
           holoBtn.classList.add('active');
           playBeep(1100, 0.1);
-          respond('ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് കൈകൊണ്ടും ഓരോ പാർട്ടും മാറ്റി വെക്കാം.');
+          respond('Mark 50 ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് കൈകൊണ്ടും ഓരോ പാർട്ടും മാറ്റി വെക്കാം.');
         } catch {
           holodeskOn = false;
           trackingOn = false;
