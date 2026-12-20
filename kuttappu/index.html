@@ -248,6 +248,26 @@
       letter-spacing: 1px;
     }
 
+    /* Live Part Scanner Box */
+    .scanner-badge {
+      position: absolute;
+      top: 40px;
+      left: 14px;
+      z-index: 6;
+      background: rgba(0, 20, 40, 0.8);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      color: #a5f3fc;
+      display: none;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+
+    .scanner-badge.show {
+      display: block;
+    }
+
     .blueprint-wrapper {
       position: relative;
       z-index: 2;
@@ -268,6 +288,10 @@
 
     .suit-part {
       cursor: grab;
+      transition: transform 0.35s ease, filter 0.15s;
+    }
+
+    .suit-part.dragging {
       transition: filter 0.15s;
     }
 
@@ -314,7 +338,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: #7dd3fc;
       background: rgba(0, 15, 30, 0.72);
       border: 1px solid rgba(0, 240, 255, 0.28);
@@ -411,6 +435,7 @@
     <h1>KUTTAAPPU • MARK 50 HOLODESK</h1>
     <div class="top-right">
       <span id="clock">--:--:--</span>
+      <button class="hud-btn" id="explodeBtn">💥 Explode</button>
       <button class="hud-btn" id="resetSuitBtn">🔄 Reset Suit</button>
       <button class="hud-btn" id="holoBtn">🌌 Holodesk: Off</button>
       <button class="hud-btn" id="wakeBtn">🎙 Wake: Off</button>
@@ -422,7 +447,7 @@
     <div class="assistant-card">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
-        "Mark 50 നാനോടെക് റെഡി! മുകളിലെ '🌌 Holodesk' ഓൺ ആക്കിയാൽ 2-Hand Tracking താനേ റെഡിയാകും!"
+        "💥 Explode അമർത്തി നോക്കൂ!✌️ രണ്ട് വിരൽ കാണിച്ചാൽ സൂട്ട് താനേ യോജിക്കും!"
       </div>
       <div class="ask-row">
         <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
@@ -438,12 +463,13 @@
         <span id="hudMetrics">HANDS: 0 / 2</span>
       </div>
 
+      <div class="scanner-badge" id="scannerBadge"></div>
+
       <video id="camFeed" playsinline></video>
       <canvas id="handCanvas"></canvas>
 
       <div class="blueprint-wrapper">
         <svg class="mark50-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
-          <!-- Rotating Nanotech HUD Rings -->
           <g class="spin-slow" opacity="0.45">
             <circle cx="150" cy="150" r="132" stroke-dasharray="14 6 2 6" stroke-width="1" />
             <circle cx="150" cy="150" r="112" stroke-dasharray="28 12" stroke-width="1.3" />
@@ -452,52 +478,43 @@
             <circle cx="150" cy="150" r="92" stroke-dasharray="5 7" stroke-width="1" />
           </g>
 
-          <!-- MARK 50 HELMET -->
-          <g class="suit-part" id="part-helmet" data-name="Helmet">
+          <g class="suit-part" id="part-helmet" data-name="Helmet" data-power="99%" data-info="HUD & Targeting Sensors Online">
             <path d="M128 46 L140 34 L160 34 L172 46 L170 76 L160 94 L140 94 L130 76 Z" stroke-width="1.9" fill="rgba(0,240,255,0.16)" />
             <path d="M135 60 L147 64 M165 60 L153 64" stroke="#ffffff" stroke-width="2.7" />
             <path d="M140 76 L150 82 L160 76" stroke-width="1.2" opacity="0.8" />
             <path d="M143 87 L157 87" stroke-width="1.3" />
           </g>
 
-          <!-- MARK 50 CHEST & TRIANGULAR/KITE ARC REACTOR -->
-          <g class="suit-part" id="part-chest" data-name="Chest Reactor">
-            <!-- Sleek Nanotech Torso -->
+          <g class="suit-part" id="part-chest" data-name="Arc Reactor Core" data-power="100%" data-info="Nanotech Power Output Optimal">
             <path d="M130 94 L98 106 L108 134 L118 192 L126 236 L174 236 L182 192 L192 134 L202 106 L170 94 Z" fill="rgba(0,240,255,0.11)" stroke-width="1.7" />
-            <!-- Nanotech Wing/Collar Lines -->
             <path d="M108 118 L134 128 M192 118 L166 128" opacity="0.75" />
             <path d="M118 172 L140 182 L160 182 L182 172" opacity="0.65" />
             <path d="M124 210 L176 210" stroke-dasharray="4 3" opacity="0.6" />
-            <!-- Mark 50 Triangular/Kite Housing Arc Reactor -->
             <polygon points="150,122 170,136 150,164 130,136" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="1.8" />
             <polygon points="150,130 162,138 150,154 138,138" fill="#ffffff" stroke="#00f0ff" stroke-width="1.4" />
           </g>
 
-          <!-- MARK 50 LEFT ARM (Sleek Nanotech Cannon ready) -->
-          <g class="suit-part" id="part-larm" data-name="Left Arm">
+          <g class="suit-part" id="part-larm" data-name="Left Repulsor" data-power="96%" data-info="Nanotech Shield / Cannon Ready">
             <path d="M98 106 L74 128 L60 198 L66 244 L80 242 L84 198 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M68 172 L86 176" opacity="0.7" />
             <circle cx="73" cy="245" r="5" fill="#00f0ff" />
             <circle cx="73" cy="245" r="2.2" fill="#ffffff" />
           </g>
 
-          <!-- MARK 50 RIGHT ARM -->
-          <g class="suit-part" id="part-rarm" data-name="Right Arm">
+          <g class="suit-part" id="part-rarm" data-name="Right Repulsor" data-power="98%" data-info="Plasma Blaster Calibrated">
             <path d="M202 106 L226 128 L240 198 L234 244 L220 242 L216 198 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M232 172 L214 176" opacity="0.7" />
             <circle cx="227" cy="245" r="5" fill="#00f0ff" />
             <circle cx="227" cy="245" r="2.2" fill="#ffffff" />
           </g>
 
-          <!-- MARK 50 LEFT LEG -->
-          <g class="suit-part" id="part-lleg" data-name="Left Leg">
+          <g class="suit-part" id="part-lleg" data-name="Left Thruster" data-power="94%" data-info="Flight Stabilizer Active">
             <path d="M126 236 L116 346 L138 346 L147 262 L147 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M120 288 L143 288" opacity="0.75" />
             <path d="M118 328 L138 328" opacity="0.6" />
           </g>
 
-          <!-- MARK 50 RIGHT LEG -->
-          <g class="suit-part" id="part-rleg" data-name="Right Leg">
+          <g class="suit-part" id="part-rleg" data-name="Right Thruster" data-power="95%" data-info="Boot Propulsion Nominal">
             <path d="M153 236 L153 262 L162 346 L184 346 L174 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M157 288 L180 288" opacity="0.75" />
             <path d="M162 328 L182 328" opacity="0.6" />
@@ -506,8 +523,8 @@
       </div>
 
       <div class="holo-status">
-        <span id="trackStatus">Holodesk: Off (മുകളിലെ "🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)</span>
-        <span>Pinch (തള്ളവിരൽ + ചൂണ്ടുവിരൽ) = ഓരോ പാർട്ടും മാറ്റി വെക്കാം</span>
+        <span id="trackStatus">Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)</span>
+        <span>Pinch = Grab & Scan | ✌️ Peace Sign = Auto Reset</span>
       </div>
     </div>
 
@@ -515,10 +532,10 @@
       <div class="glass-panel">
         <h2>⚡ Quick Commands</h2>
         <div class="quick-grid">
-          <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
-          <div class="chip" data-cmd="ഇന്നത്തെ തീയതി എന്താണ്?">📅 തീയതി</div>
-          <div class="chip" data-cmd="ഒരു തമാശ പറയൂ">😄 തമാശ</div>
+          <div class="chip" data-cmd="explode">💥 Explode</div>
           <div class="chip" data-cmd="reset suit">🔄 Reset Suit</div>
+          <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
+          <div class="chip" data-cmd="ഒരു തമാശ പറയൂ">😄 തമാശ</div>
           <div class="chip" data-cmd="യൂട്യൂബ് തുറക്കൂ">▶️ YouTube</div>
           <div class="chip" data-cmd="ഗൂഗിൾ തുറക്കൂ">🌐 Google</div>
         </div>
@@ -544,7 +561,9 @@
     const micBtn = document.getElementById('micBtn');
     const wakeBtn = document.getElementById('wakeBtn');
     const holoBtn = document.getElementById('holoBtn');
+    const explodeBtn = document.getElementById('explodeBtn');
     const resetSuitBtn = document.getElementById('resetSuitBtn');
+    const scannerBadge = document.getElementById('scannerBadge');
     const bgCam = document.getElementById('bgCam');
     const apiKeyBtn = document.getElementById('apiKeyBtn');
     const camFeed = document.getElementById('camFeed');
@@ -602,27 +621,73 @@
       }
     }
 
-    // === MODULAR SUIT PARTS STATE ===
+    // === MODULAR SUIT PARTS + EXPLODED VIEW + SCANNER ===
+    const explodeOffsets = {
+      'part-helmet': { x: 0, y: -42 },
+      'part-chest':  { x: 0, y: 0 },
+      'part-larm':   { x: -58, y: -12 },
+      'part-rarm':   { x: 58, y: -12 },
+      'part-lleg':   { x: -34, y: 36 },
+      'part-rleg':   { x: 34, y: 36 }
+    };
+
     const parts = Array.from(document.querySelectorAll('.suit-part')).map(el => ({
       el,
+      id: el.id,
       name: el.dataset.name,
+      power: el.dataset.power,
+      info: el.dataset.info,
       dx: 0,
       dy: 0,
       heldBy: null
     }));
 
-    function resetSuit() {
+    function showScan(part) {
+      if (!part) {
+        scannerBadge.classList.remove('show');
+        return;
+      }
+      scannerBadge.innerHTML = `<strong>⚡ ${part.name}</strong><br/>Power: ${part.power}<br/>${part.info}`;
+      scannerBadge.classList.add('show');
+    }
+
+    function explodeSuit() {
+      parts.forEach(p => {
+        const off = explodeOffsets[p.id] || { x: 0, y: 0 };
+        p.dx = off.x;
+        p.dy = off.y;
+        p.heldBy = null;
+        p.el.classList.remove('grabbed', 'dragging');
+        p.el.setAttribute('transform', `translate(${p.dx}, ${p.dy})`);
+      });
+      playBeep(740, 0.08);
+      setTimeout(() => playBeep(1040, 0.12), 80);
+      respond('എക്സ്പ്ലോഡഡ് വ്യൂ ഓൺ! ഏത് പാർട്ടിലും പിഞ്ച് ചെയ്ത് സ്കാൻ ചെയ്യാം.');
+    }
+
+    let lastResetTime = 0;
+    function resetSuit(viaGesture = false) {
+      const now = Date.now();
+      if (viaGesture && now - lastResetTime < 2000) return;
+      lastResetTime = now;
+
+      const anyMoved = parts.some(p => Math.abs(p.dx) > 2 || Math.abs(p.dy) > 2);
       parts.forEach(p => {
         p.dx = 0;
         p.dy = 0;
         p.heldBy = null;
+        p.el.classList.remove('grabbed', 'dragging');
         p.el.setAttribute('transform', 'translate(0, 0)');
-        p.el.classList.remove('grabbed');
       });
-      playBeep(980, 0.12);
-      respond('Mark 50 വീണ്ടും പഴയതുപോലെ യോജിപ്പിച്ചു!');
+      showScan(null);
+      if (anyMoved || !viaGesture) {
+        playBeep(980, 0.12);
+        respond(viaGesture ? '✌️ പീസ് സൈൻ കണ്ടെത്തി! Mark 50 വീണ്ടും യോജിപ്പിച്ചു.' : 'Mark 50 വീണ്ടും പഴയതുപോലെ യോജിപ്പിച്ചു!');
+      }
     }
-    resetSuitBtn.addEventListener('click', resetSuit);
+
+    explodeBtn.addEventListener('click', explodeSuit);
+    resetSuitBtn.addEventListener('click', () => resetSuit(false));
 
     // === UNIFIED HOLODESK + 2-HAND TRACKING SWITCH ===
     let holodeskOn = false;
@@ -654,7 +719,7 @@
           holoBtn.textContent = '🟢 Holodesk: On';
           holoBtn.classList.add('active');
           playBeep(1100, 0.1);
-          respond('Mark 50 ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് കൈകൊണ്ടും ഓരോ പാർട്ടും മാറ്റി വെക്കാം.');
+          respond('Mark 50 ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് വിരൽ കാണിച്ചാൽ സൂട്ട് ഓട്ടോ റീസെറ്റ് ആകും.');
         } catch {
           holodeskOn = false;
           trackingOn = false;
@@ -678,7 +743,8 @@
         hudMetrics.textContent = 'HANDS: 0 / 2';
         holoBtn.textContent = '🌌 Holodesk: Off';
         holoBtn.classList.remove('active');
-        trackStatus.textContent = 'Holodesk: Off (മുകളിലെ "🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)';
+        trackStatus.textContent = 'Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)';
+        showScan(null);
         playBeep(520, 0.09);
       }
     }
@@ -721,7 +787,8 @@
       if (!cmd) return;
       const low = cmd.toLowerCase();
 
-      if (low.includes('reset') || low.includes('റീസെറ്റ്') || low.includes('യോജിപ്പിക്കൂ')) return resetSuit();
+      if (low.includes('explode') || low.includes('എക്സ്പ്ലോഡ്') || low.includes('വേർതിരിക്കൂ')) return explodeSuit();
+      if (low.includes('reset') || low.includes('റീസെറ്റ്') || low.includes('യോജിപ്പിക്കൂ')) return resetSuit(false);
       if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) {
         return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
       }
@@ -804,12 +871,21 @@
       rec.onend = () => { if (!awaitingCommand) orb.classList.remove('listening'); if (wakeWordMode) setTimeout(startWakeLoop, 400); };
     }
 
-    // === TWO-HAND TRACKING & INDIVIDUAL PART GRABBING ===
+    // === TWO-HAND TRACKING, PART SCANNER & PEACE SIGN AUTO-RESET ===
     const suitSvg = document.getElementById('suitSvg');
     const handState = [
-      { active: false, x: 0, y: 0, pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
-      { active: false, x: 0, y: 0, pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 }
+      { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
+      { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 }
     ];
+
+    function isPeaceSign(lm) {
+      // Index (8) & Middle (12) fingers extended, Ring (16) & Pinky (20) folded
+      const idxUp = lm[8].y < lm[6].y;
+      const midUp = lm[12].y < lm[10].y;
+      const ringDown = lm[16].y > lm[14].y;
+      const pinkyDown = lm[20].y > lm[18].y;
+      return idxUp && midUp && ringDown && pinkyDown;
+    }
 
     function resizeCanvas() {
       handCanvas.width = handCanvas.offsetWidth;
@@ -845,16 +921,23 @@
       for (let h = detected.length; h < 2; h++) {
         if (handState[h].part) {
           handState[h].part.heldBy = null;
-          handState[h].part.el.classList.remove('grabbed');
+          handState[h].part.el.classList.remove('grabbed', 'dragging');
           handState[h].part = null;
         }
         handState[h].pinching = false;
       }
 
       const activeNames = [];
+      let scannedPart = null;
 
       detected.forEach((lm, hIdx) => {
         if (hIdx > 1) return;
+
+        // Check Peace Sign (✌️) for Auto-Reset
+        if (isPeaceSign(lm)) {
+          resetSuit(true);
+        }
+
         const thumb = lm[4];
         const index = lm[8];
         const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
@@ -897,12 +980,14 @@
           if (bestPart) {
             st.part = bestPart;
             bestPart.heldBy = hIdx;
-            bestPart.el.classList.add('grabbed');
+            bestPart.el.classList.add('grabbed', 'dragging');
             st.startX = clientX;
             st.startY = clientY;
             st.startDx = bestPart.dx;
             st.startDy = bestPart.dy;
+            scannedPart = bestPart;
             playBeep(1200 + hIdx * 200, 0.05);
+            respond(`${bestPart.name}: പവർ ലെവൽ ${bestPart.power}`);
           }
         } else if (isPinching && st.part) {
           const delta = clientToSvgDelta(clientX - st.startX, clientY - st.startY);
@@ -910,19 +995,22 @@
           st.part.dy = st.startDy + delta.y;
           st.part.el.setAttribute('transform', `translate(${st.part.dx.toFixed(1)}, ${st.part.dy.toFixed(1)})`);
           activeNames.push(st.part.name);
+          scannedPart = st.part;
         } else if (!isPinching && st.part) {
           st.part.heldBy = null;
-          st.part.el.classList.remove('grabbed');
+          st.part.el.classList.remove('grabbed', 'dragging');
           st.part = null;
         }
 
         st.pinching = isPinching;
       });
 
+      if (scannedPart) showScan(scannedPart);
+
       if (activeNames.length > 0) {
-        trackStatus.textContent = `മാറ്റുന്നത്: ${activeNames.join(' + ')} ✊`;
+        trackStatus.textContent = `സ്കാനിംഗ് / മാറ്റുന്നത്: ${activeNames.join(' + ')} ✊`;
       } else if (detected.length > 0) {
-        trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! പാർട്ടിനടുത്ത് Pinch ചെയ്യൂ`;
+        trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! ✌️ = Auto Reset`;
       } else if (trackingOn) {
         trackStatus.textContent = 'ക്യാമറയിലേക്ക് രണ്ട് കൈകളും കാണിക്കൂ...';
       }
