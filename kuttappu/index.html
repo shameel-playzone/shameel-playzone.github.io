@@ -115,8 +115,8 @@
 
     .reply-box {
       width: 100%;
-      min-height: 90px;
-      max-height: 180px;
+      min-height: 100px;
+      max-height: 200px;
       overflow-y: auto;
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -314,7 +314,7 @@
     updateKeyStatus();
 
     apiKeyBtn.addEventListener('click', () => {
-      const k = prompt('Google AI Studio-ൽ നിന്നുള്ള നിങ്ങളുടെ ഫ്രീ Gemini API Key ഇവിടെ പേസ്റ്റ് ചെയ്യൂ (ഒഴിവാക്കാൻ Cancel അമർത്തുക):', geminiKey);
+      const k = prompt('Google AI Studio-ൽ നിന്നുള്ള നിങ്ങളുടെ ഫ്രീ Gemini API Key ഇവിടെ പേസ്റ്റ് ചെയ്യൂ:', geminiKey);
       if (k !== null) {
         geminiKey = k.trim();
         localStorage.setItem('kuttaappu_gemini_key', geminiKey);
@@ -333,7 +333,7 @@
       }
     }
 
-    // Saved Tasks (No fixed dummy tasks!)
+    // Saved Tasks
     let tasks = JSON.parse(localStorage.getItem('kuttaappu_tasks') || '[]');
     function renderTasks() {
       taskList.innerHTML = '';
@@ -418,26 +418,36 @@
         } catch {}
       }
 
-      // If Gemini API Key is connected -> Real Siri-like answer!
+      // If Gemini API Key is connected -> Real Siri-like answer inside the box!
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
-        try {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
-            })
-          });
-          const data = await r.json();
-          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (ans) return respond(ans.trim());
-        } catch {}
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+        let lastErr = '';
+
+        for (const model of models) {
+          try {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
+              })
+            });
+            const data = await r.json();
+            const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (ans) {
+              return respond(ans.trim());
+            }
+            if (data?.error?.message) lastErr = data.error.message;
+          } catch (e) {
+            lastErr = e.message;
+          }
+        }
+        return respond(`മറുപടി കിട്ടാൻ കഴിഞ്ഞില്ല. കാരണം: ${lastErr || 'API Key ഒന്ന് ചെക്ക് ചെയ്യൂ!'}`);
       }
 
-      // Fallback search link
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(cmd)}`, '_blank');
-      respond(`"${cmd}" എന്ന് Google-ൽ തിരയുന്നു. നേരിട്ട് മറുപടി കിട്ടാൻ മുകളിലെ "🧠 AI Brain" ബട്ടണിൽ ഒരു ഫ്രീ Gemini API Key ചേർക്കൂ!`);
+      // No auto Google redirect!
+      return respond(`നേരിട്ട് ഇവിടെ തന്നെ മറുപടി കിട്ടാൻ മുകളിലെ "🧠 AI Brain" ബട്ടണിൽ നിങ്ങളുടെ Gemini API Key പേസ്റ്റ് ചെയ്ത് OK അമർത്തൂ!`);
     }
 
     sendBtn.onclick = () => { processCommand(textInput.value); textInput.value = ''; };
