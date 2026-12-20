@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI • Mark 85 Two-Hand Holodesk</title>
+  <title>Kuttaappu AI • Mark 85 Holodesk</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -62,7 +62,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 10px 18px;
+      padding: 10px 16px;
       background: rgba(0, 240, 255, 0.06);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(0, 240, 255, 0.28);
@@ -71,8 +71,8 @@
     }
 
     .topbar h1 {
-      font-size: 1.15rem;
-      letter-spacing: 2.5px;
+      font-size: 1.1rem;
+      letter-spacing: 2.2px;
       background: linear-gradient(90deg, #00f0ff, #38bdf8, #a855f7);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -414,7 +414,6 @@
       <button class="hud-btn" id="resetSuitBtn">🔄 Reset Suit</button>
       <button class="hud-btn" id="holoBtn">🌌 Holodesk: Off</button>
       <button class="hud-btn" id="wakeBtn">🎙 Wake: Off</button>
-      <button class="hud-btn" id="camBtn">🖐 2-Hand Tracking</button>
       <button class="hud-btn" id="apiKeyBtn">🧠 AI Brain</button>
     </div>
   </div>
@@ -423,7 +422,7 @@
     <div class="assistant-card">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
-        "രണ്ട് കൈകൾ കൊണ്ട് ഹെൽമെറ്റ്, കൈകൾ, കാലുകൾ എന്നിവ വെവ്വേറെ പിടിച്ച് മാറ്റി നോക്കൂ!"
+        "മുകളിലെ '🌌 Holodesk' ഓൺ ആക്കിയാൽ 2-Hand Tracking താനേ റെഡിയാകും!"
       </div>
       <div class="ask-row">
         <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
@@ -444,7 +443,6 @@
 
       <div class="blueprint-wrapper">
         <svg class="mark85-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
-          <!-- Background Rotating Rings -->
           <g class="spin-slow" opacity="0.45">
             <circle cx="150" cy="150" r="128" stroke-dasharray="10 8" stroke-width="1" />
             <circle cx="150" cy="150" r="110" stroke-dasharray="30 14 4 14" stroke-width="1.4" />
@@ -453,14 +451,12 @@
             <circle cx="150" cy="150" r="92" stroke-dasharray="6 6" stroke-width="1" />
           </g>
 
-          <!-- PART 1: HELMET -->
           <g class="suit-part" id="part-helmet" data-name="Helmet">
             <path d="M126 52 L138 38 L162 38 L174 52 L170 86 L158 98 L142 98 L130 86 Z" stroke-width="1.9" fill="rgba(0,240,255,0.14)" />
             <path d="M133 65 L146 68 M167 65 L154 68" stroke="#ffffff" stroke-width="2.6" />
             <path d="M142 86 L158 86" stroke-width="1.2" />
           </g>
 
-          <!-- PART 2: CHEST & ARC REACTOR -->
           <g class="suit-part" id="part-chest" data-name="Chest Reactor">
             <path d="M128 98 L98 112 L108 134 L120 198 L180 198 L192 134 L202 112 L172 98 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.7" />
             <path d="M120 198 L126 240 L174 240 L180 198" fill="rgba(0,240,255,0.08)" />
@@ -469,25 +465,21 @@
             <circle cx="150" cy="146" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
           </g>
 
-          <!-- PART 3: LEFT ARM -->
           <g class="suit-part" id="part-larm" data-name="Left Arm">
             <path d="M98 112 L70 142 L58 212 L68 250 L84 246 L82 210 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <circle cx="76" cy="252" r="5" fill="#00f0ff" />
           </g>
 
-          <!-- PART 4: RIGHT ARM -->
           <g class="suit-part" id="part-rarm" data-name="Right Arm">
             <path d="M202 112 L230 142 L242 212 L232 250 L216 246 L218 210 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <circle cx="224" cy="252" r="5" fill="#00f0ff" />
           </g>
 
-          <!-- PART 5: LEFT LEG -->
           <g class="suit-part" id="part-lleg" data-name="Left Leg">
             <path d="M126 240 L118 345 L140 345 L148 265 L148 240 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M119 295 L143 295" opacity="0.7" />
           </g>
 
-          <!-- PART 6: RIGHT LEG -->
           <g class="suit-part" id="part-rleg" data-name="Right Leg">
             <path d="M152 240 L152 265 L160 345 L182 345 L174 240 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
             <path d="M157 295 L181 295" opacity="0.7" />
@@ -496,7 +488,7 @@
       </div>
 
       <div class="holo-status">
-        <span id="trackStatus">2-Hand Tracking: Off ("🖐 2-Hand Tracking" ക്ലിക്ക് ചെയ്യൂ)</span>
+        <span id="trackStatus">Holodesk: Off (മുകളിലെ "🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)</span>
         <span>Pinch (തള്ളവിരൽ + ചൂണ്ടുവിരൽ) = ഓരോ പാർട്ടും മാറ്റി വെക്കാം</span>
       </div>
     </div>
@@ -537,7 +529,6 @@
     const resetSuitBtn = document.getElementById('resetSuitBtn');
     const bgCam = document.getElementById('bgCam');
     const apiKeyBtn = document.getElementById('apiKeyBtn');
-    const camBtn = document.getElementById('camBtn');
     const camFeed = document.getElementById('camFeed');
     const handCanvas = document.getElementById('handCanvas');
     const ctx = handCanvas.getContext('2d');
@@ -615,25 +606,42 @@
     }
     resetSuitBtn.addEventListener('click', resetSuit);
 
-    // === HOLODESK MODE ===
+    // === UNIFIED HOLODESK + 2-HAND TRACKING SWITCH ===
     let holodeskOn = false;
+    let trackingOn = false;
     let bgStream = null;
+    let mpCamera = null;
+
     async function setHolodesk(enable) {
       holodeskOn = enable;
       if (holodeskOn) {
         try {
+          trackStatus.textContent = 'Holodesk & 2-Hand Tracking തുടങ്ങുന്നു...';
           if (!bgStream) {
             bgStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
           }
           bgCam.srcObject = bgStream;
           document.body.classList.add('holodesk-on');
-          holoBtn.textContent = '🌌 Holodesk: On';
+
+          if (!trackingOn) {
+            mpCamera = new Camera(camFeed, {
+              onFrame: async () => { await hands.send({ image: camFeed }); },
+              width: 640,
+              height: 480
+            });
+            await mpCamera.start();
+            trackingOn = true;
+          }
+
+          holoBtn.textContent = '🟢 Holodesk: On';
           holoBtn.classList.add('active');
           playBeep(1100, 0.1);
-          if (!trackingOn) camBtn.click();
           respond('ഹോളോഡെസ്ക് ഓൺ ആയി! രണ്ട് കൈകൊണ്ടും ഓരോ പാർട്ടും മാറ്റി വെക്കാം.');
         } catch {
           holodeskOn = false;
+          trackingOn = false;
+          document.body.classList.remove('holodesk-on');
+          trackStatus.textContent = 'ക്യാമറ പെർമിഷൻ കിട്ടിയില്ല! (Allow Camera)';
           respond('ക്യാമറ പെർമിഷൻ (Allow) കൊടുക്കൂ!');
         }
       } else {
@@ -643,8 +651,16 @@
           bgStream = null;
           bgCam.srcObject = null;
         }
+        if (mpCamera) {
+          mpCamera.stop();
+          mpCamera = null;
+        }
+        trackingOn = false;
+        ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+        hudMetrics.textContent = 'HANDS: 0 / 2';
         holoBtn.textContent = '🌌 Holodesk: Off';
         holoBtn.classList.remove('active');
+        trackStatus.textContent = 'Holodesk: Off (മുകളിലെ "🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)';
         playBeep(520, 0.09);
       }
     }
@@ -771,8 +787,6 @@
     }
 
     // === TWO-HAND TRACKING & INDIVIDUAL PART GRABBING ===
-    let trackingOn = false;
-    let mpCamera = null;
     const suitSvg = document.getElementById('suitSvg');
     const handState = [
       { active: false, x: 0, y: 0, pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
@@ -810,7 +824,6 @@
       const detected = results.multiHandLandmarks || [];
       hudMetrics.textContent = `HANDS: ${detected.length} / 2`;
 
-      // Reset unseen hands
       for (let h = detected.length; h < 2; h++) {
         if (handState[h].part) {
           handState[h].part.heldBy = null;
@@ -829,20 +842,17 @@
         const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
         const isPinching = pinchDist < 0.065;
 
-        // Mirrored canvas coordinates (so moving right moves cursor right)
         const cx = (1 - index.x) * handCanvas.width;
         const cy = index.y * handCanvas.height;
         const clientX = canvasRect.left + cx;
         const clientY = canvasRect.top + cy;
 
-        // Draw cursor ring at index tip
         ctx.beginPath();
         ctx.arc(cx, cy, isPinching ? 12 : 8, 0, 2 * Math.PI);
         ctx.strokeStyle = isPinching ? '#ff2e93' : '#00f0ff';
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // Draw subtle dots for hand landmarks
         ctx.fillStyle = isPinching ? 'rgba(255,46,147,0.85)' : 'rgba(0,240,255,0.7)';
         for (const p of lm) {
           ctx.beginPath();
@@ -853,9 +863,8 @@
         const st = handState[hIdx];
 
         if (isPinching && !st.pinching) {
-          // Just started pinching: find closest suit part
           let bestPart = null;
-          let bestDist = 75; // grab radius in pixels
+          let bestDist = 75;
           parts.forEach(p => {
             if (p.heldBy !== null && p.heldBy !== hIdx) return;
             const r = p.el.getBoundingClientRect();
@@ -878,14 +887,12 @@
             playBeep(1200 + hIdx * 200, 0.05);
           }
         } else if (isPinching && st.part) {
-          // Dragging grabbed part
           const delta = clientToSvgDelta(clientX - st.startX, clientY - st.startY);
           st.part.dx = st.startDx + delta.x;
           st.part.dy = st.startDy + delta.y;
           st.part.el.setAttribute('transform', `translate(${st.part.dx.toFixed(1)}, ${st.part.dy.toFixed(1)})`);
           activeNames.push(st.part.name);
         } else if (!isPinching && st.part) {
-          // Released
           st.part.heldBy = null;
           st.part.el.classList.remove('grabbed');
           st.part = null;
@@ -900,32 +907,6 @@
         trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! പാർട്ടിനടുത്ത് Pinch ചെയ്യൂ`;
       } else if (trackingOn) {
         trackStatus.textContent = 'ക്യാമറയിലേക്ക് രണ്ട് കൈകളും കാണിക്കൂ...';
-      }
-    });
-
-    camBtn.addEventListener('click', async () => {
-      if (!trackingOn) {
-        try {
-          trackStatus.textContent = 'ക്യാമറ തുടങ്ങുന്നു...';
-          mpCamera = new Camera(camFeed, {
-            onFrame: async () => { await hands.send({ image: camFeed }); },
-            width: 640,
-            height: 480
-          });
-          await mpCamera.start();
-          trackingOn = true;
-          camBtn.textContent = '🟢 2-Hand On';
-          camBtn.classList.add('active');
-        } catch {
-          trackStatus.textContent = 'ക്യാമറ പെർമിഷൻ കിട്ടിയില്ല! (Allow Camera)';
-        }
-      } else {
-        trackingOn = false;
-        if (mpCamera) mpCamera.stop();
-        ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
-        camBtn.textContent = '🖐 2-Hand Tracking';
-        camBtn.classList.remove('active');
-        trackStatus.textContent = '2-Hand Tracking: Off';
       }
     });
   </script>
