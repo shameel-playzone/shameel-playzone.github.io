@@ -179,7 +179,6 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // Theme Colors: Cyan (Mark VI) & Gold/Red (Mark 85)
     let isGoldMode = false;
     function getPrimaryColor(alpha = 1) {
       return isGoldMode ? `rgba(255, 190, 0, ${alpha})` : `rgba(0, 240, 255, ${alpha})`;
@@ -194,7 +193,6 @@
       statusEl.textContent = isGoldMode ? 'MARK 85 MODE • GOLD' : 'ARC REACTOR • CYAN';
     });
 
-    // Energy Particles around the Arc Reactor
     const particles = [];
     const numParticles = 180;
     for (let i = 0; i < numParticles; i++) {
@@ -204,7 +202,6 @@
         angle,
         dist,
         speed: (Math.random() - 0.5) * 0.02,
-        z: (Math.random() - 0.5) * 80,
         randX: (Math.random() - 0.5) * 320,
         randY: (Math.random() - 0.5) * 320,
         size: Math.random() * 2 + 0.8
@@ -217,7 +214,6 @@
     let handDetected = false;
     let time = 0;
 
-    // Touch / Mouse rotation
     let isDragging = false, lastX = 0, lastY = 0;
     canvas.addEventListener('pointerdown', (e) => {
       isDragging = true;
@@ -290,12 +286,10 @@
       const scaleX = 1 - Math.abs(Math.sin(angleY)) * 0.25;
       const scaleY = 1 - Math.abs(Math.sin(angleX)) * 0.25;
 
-      // Draw Arc Reactor Layers
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(scaleX * (1 + disperse * 0.35), scaleY * (1 + disperse * 0.35));
 
-      // Outer faint glow
       const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, baseR * 1.3);
       grad.addColorStop(0, getPrimaryColor(0.35));
       grad.addColorStop(0.5, getPrimaryColor(0.08));
@@ -305,16 +299,13 @@
       ctx.arc(0, 0, baseR * 1.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating HUD Rings
       drawSegmentedRing(baseR * 1.15, 6, time * 0.4, 2, 0.45, true);
       drawSegmentedRing(baseR * 0.98, 10, -time * 0.7, 6, 0.85, false);
       drawSegmentedRing(baseR * 0.78, 3, time * 1.0, 3, 0.7, false);
       drawSegmentedRing(baseR * 0.62, 12, -time * 0.5, 4, 0.6, true);
 
-      // Center Triangle Core (Mark VI / Iron Man Style)
       drawTriangleCore(baseR * 0.46, Math.sin(time * 0.5) * 0.15);
 
-      // Inner Glowing Circle
       ctx.beginPath();
       ctx.arc(0, 0, baseR * 0.16, 0, Math.PI * 2);
       ctx.fillStyle = getSecondaryColor(0.95);
@@ -324,7 +315,6 @@
 
       ctx.restore();
 
-      // Orbiting / Dispersing Energy Particles
       particles.forEach(p => {
         p.angle += p.speed;
         const r = p.dist * (baseR / 110);
@@ -341,7 +331,6 @@
     }
     animate();
 
-    // Text-to-Speech
     function speak(text) {
       infoBox.textContent = text;
       if ('speechSynthesis' in window) {
@@ -353,7 +342,6 @@
       }
     }
 
-    // Malayalam Speech Recognition
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
@@ -411,7 +399,6 @@
       }
     }
 
-    // MediaPipe Hands Setup
     let cameraStarted = false;
     camBtn.addEventListener('click', () => {
       if (cameraStarted) return;
