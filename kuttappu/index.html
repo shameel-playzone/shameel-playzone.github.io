@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttappu AI - Iron Man Hologram</title>
+  <title>Kuttaappu AI - Iron Man Hologram</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <style>
@@ -141,7 +141,7 @@
 </head>
 <body>
   <div class="header">
-    <h1>KUTTAPPU AI</h1>
+    <h1>KUTTAAPPU AI</h1>
     <div class="status" id="status">ARC REACTOR • ONLINE</div>
   </div>
 
@@ -150,7 +150,7 @@
 
   <div class="controls">
     <div class="info-box" id="infoBox">
-      മൈക്ക് അമർത്തി പറയൂ: "ഹലോ", "സമയം", "കളർ മാറ്റൂ", "ചിതറുക", "ചേരുക"
+      മൈക്ക് അമർത്തി പറയൂ: "ഹലോ കുട്ടാപ്പു", "സമയം", "കളർ മാറ്റൂ", "ചിതറുക", "ചേരുക"
     </div>
     <div class="btn-row">
       <button id="micBtn">🎤 Voice</button>
@@ -377,8 +377,8 @@
     }
 
     function handleCommand(cmd) {
-      if (cmd.includes('ഹലോ') || cmd.includes('hello') || cmd.includes('കുട്ടപ്പു')) {
-        speak("ഹലോ! അയൺമാൻ മോഡ് റെഡിയാണ്. എന്താണ് ചെയ്യേണ്ടത്?");
+      if (cmd.includes('ഹലോ') || cmd.includes('hello') || cmd.includes('കുട്ടാപ്പു') || cmd.includes('കുട്ടപ്പു') || cmd.includes('kuttaappu') || cmd.includes('kuttappu')) {
+        speak("ഹലോ! കുട്ടാപ്പു റെഡിയാണ്. അയൺമാൻ മോഡ് ഓണാണ്, എന്താണ് ചെയ്യേണ്ടത്?");
       } else if (cmd.includes('സമയം') || cmd.includes('time')) {
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         speak(`ഇപ്പോഴത്തെ സമയം ${timeStr} ആണ്.`);
