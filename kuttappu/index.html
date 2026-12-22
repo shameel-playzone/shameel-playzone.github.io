@@ -1,1111 +1,369 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kuttaappu AI • Iron Man Holodesk</title>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>KUTTAPPU - Mark 50 HoloOS</title>
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background: #020813;
+            color: #00f3ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        /* Mirror Camera & Canvases */
+        video { display: none; }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+        }
+        #draw-canvas { z-index: 2; }
+        #hand-canvas { z-index: 3; pointer-events: none; }
 
-    body {
-      background: radial-gradient(circle at center, #081c2e 0%, #030812 60%, #010308 100%);
-      color: #e0f7ff;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: 12px;
-      gap: 12px;
-      overflow-x: hidden;
-      position: relative;
-    }
+        /* Top HUD Header */
+        .hud-header {
+            position: absolute;
+            top: 10px; left: 10px; right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .brand {
+            background: rgba(0, 20, 40, 0.7);
+            border: 1px solid #00f3ff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.3);
+        }
+        .controls-bar {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .hud-btn {
+            background: rgba(0, 30, 60, 0.75);
+            color: #00f3ff;
+            border: 1px solid #00f3ff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+        .hud-btn.active {
+            background: #00f3ff;
+            color: #020813;
+            box-shadow: 0 0 12px #00f3ff;
+        }
+        .hud-btn.clear-btn {
+            border-color: #ff3366;
+            color: #ff3366;
+        }
 
-    #bgCam {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      transform: scaleX(-1);
-      z-index: -2;
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
+        /* Draggable Holo Panels */
+        .holo-panel {
+            position: absolute;
+            width: 210px;
+            background: rgba(2, 18, 36, 0.72);
+            border: 1px solid rgba(0, 243, 255, 0.8);
+            border-radius: 10px;
+            padding: 10px;
+            z-index: 10;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.25);
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        .holo-panel.grabbed {
+            border-color: #ffae00;
+            box-shadow: 0 0 22px rgba(255, 174, 0, 0.6);
+        }
+        .panel-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.4);
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .panel-content { font-size: 12px; line-height: 1.5; color: #c7f9ff; }
 
-    #bgOverlay {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at center, rgba(0, 30, 55, 0.35), rgba(0, 8, 20, 0.72));
-      z-index: -1;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.4s ease;
-    }
+        /* Default Positions */
+        #panel-clock { top: 70px; right: 15px; }
+        #panel-tasks { top: 185px; right: 15px; }
+        #panel-status { top: 70px; left: 15px; }
 
-    body.holodesk-on #bgCam { opacity: 0.85; }
-    body.holodesk-on #bgOverlay { opacity: 1; }
-    body.holodesk-on .holo-stage {
-      background: rgba(0, 20, 40, 0.25);
-      border-color: rgba(0, 240, 255, 0.6);
-      box-shadow: inset 0 0 40px rgba(0, 240, 255, 0.25);
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 16px;
-      background: rgba(0, 240, 255, 0.06);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(0, 240, 255, 0.28);
-      border-radius: 14px;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.12);
-    }
-
-    .topbar h1 {
-      font-size: 1.05rem;
-      letter-spacing: 2px;
-      background: linear-gradient(90deg, #00f0ff, #38bdf8, #a855f7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .top-right {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 7px;
-      font-size: 0.82rem;
-      color: #7dd3fc;
-    }
-
-    .hud-btn {
-      background: rgba(0, 240, 255, 0.12);
-      border: 1px solid rgba(0, 240, 255, 0.45);
-      color: #00f0ff;
-      padding: 6px 11px;
-      border-radius: 20px;
-      font-size: 0.76rem;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .hud-btn:hover {
-      background: rgba(0, 240, 255, 0.25);
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
-    }
-
-    .hud-btn.active {
-      background: rgba(34, 197, 94, 0.22);
-      border-color: #22c55e;
-      color: #86efac;
-    }
-
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      flex: 1;
-      align-items: stretch;
-    }
-
-    @media (min-width: 980px) {
-      .layout {
-        grid-template-columns: 280px 1fr 260px;
-      }
-    }
-
-    .assistant-card {
-      background: rgba(5, 15, 30, 0.55);
-      backdrop-filter: blur(20px);
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 20px;
-      padding: 18px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .siri-orb {
-      width: 105px;
-      height: 105px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #00f0ff, #7c3aed 55%, #ff2e93);
-      box-shadow: 0 0 35px rgba(0, 240, 255, 0.45), 0 0 60px rgba(168, 85, 247, 0.35);
-      animation: breathe 3.5s ease-in-out infinite;
-      cursor: pointer;
-    }
-
-    .siri-orb.listening {
-      animation: pulseOrb 0.9s ease-in-out infinite;
-      box-shadow: 0 0 55px #ff2e93, 0 0 85px #00f0ff;
-    }
-
-    @keyframes breathe {
-      0%, 100% { transform: scale(1); filter: hue-rotate(0deg); }
-      50% { transform: scale(1.06); filter: hue-rotate(25deg); }
-    }
-
-    @keyframes pulseOrb {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.16); }
-    }
-
-    .reply-box {
-      width: 100%;
-      min-height: 100px;
-      max-height: 200px;
-      overflow-y: auto;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(0, 240, 255, 0.18);
-      border-radius: 14px;
-      padding: 12px;
-      font-size: 0.88rem;
-      line-height: 1.5;
-      color: #e2e8f0;
-      text-align: center;
-    }
-
-    .ask-row {
-      display: flex;
-      width: 100%;
-      gap: 6px;
-    }
-
-    .ask-row input {
-      flex: 1;
-      min-width: 0;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 12px;
-      padding: 9px 10px;
-      color: #fff;
-      font-size: 0.84rem;
-      outline: none;
-    }
-
-    .btn {
-      background: linear-gradient(135deg, #00c6ff, #7c3aed);
-      border: none;
-      color: #fff;
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    .btn-mic {
-      background: linear-gradient(135deg, #ff2e93, #a855f7);
-    }
-
-    .holo-stage {
-      position: relative;
-      background: radial-gradient(circle at center, rgba(0, 180, 255, 0.12) 0%, rgba(2, 10, 24, 0.9) 70%);
-      border: 1px solid rgba(0, 240, 255, 0.35);
-      border-radius: 22px;
-      min-height: 460px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      box-shadow: inset 0 0 60px rgba(0, 240, 255, 0.15);
-      transition: background 0.3s ease;
-    }
-
-    .holo-stage.blasting {
-      box-shadow: inset 0 0 90px rgba(0, 240, 255, 0.65), 0 0 30px rgba(0, 240, 255, 0.5);
-    }
-
-    .holo-grid-bg {
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.08) 1px, transparent 1px);
-      background-size: 28px 28px;
-      pointer-events: none;
-    }
-
-    .holo-hud-top {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 6;
-      font-size: 0.76rem;
-      color: #00f0ff;
-      letter-spacing: 1px;
-    }
-
-    .scanner-badge {
-      position: absolute;
-      top: 40px;
-      left: 14px;
-      z-index: 6;
-      background: rgba(0, 20, 40, 0.85);
-      border: 1px solid rgba(0, 240, 255, 0.5);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 0.74rem;
-      color: #a5f3fc;
-      display: none;
-      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
-    }
-
-    .scanner-badge.show { display: block; }
-
-    .blueprint-wrapper {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 100%;
-    }
-
-    .suit-svg {
-      width: 100%;
-      height: 400px;
-      max-width: 520px;
-      overflow: visible;
-      filter: drop-shadow(0 0 10px #00f0ff);
-    }
-
-    .suit-part {
-      cursor: grab;
-      transition: transform 0.35s ease, filter 0.15s;
-    }
-
-    .suit-part.dragging { transition: filter 0.15s; }
-
-    .suit-part.grabbed {
-      filter: drop-shadow(0 0 16px #ff2e93) drop-shadow(0 0 24px #00f0ff);
-    }
-
-    /* Repulsor Laser Beam Effects */
-    .repulsor-beam {
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      pointer-events: none;
-    }
-
-    .holo-stage.blasting .repulsor-beam {
-      opacity: 1;
-      animation: beamPulse 0.18s infinite alternate;
-    }
-
-    @keyframes beamPulse {
-      from { filter: drop-shadow(0 0 8px #00f0ff); }
-      to { filter: drop-shadow(0 0 22px #ffffff); }
-    }
-
-    .spin-slow {
-      transform-origin: 150px 150px;
-      animation: spin 18s linear infinite;
-    }
-
-    .spin-rev {
-      transform-origin: 150px 150px;
-      animation: spinRev 12s linear infinite;
-    }
-
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    @keyframes spinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-
-    #camFeed { display: none; }
-
-    #handCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 4;
-      pointer-events: none;
-    }
-
-    .holo-status {
-      position: absolute;
-      bottom: 12px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      color: #7dd3fc;
-      background: rgba(0, 15, 30, 0.74);
-      border: 1px solid rgba(0, 240, 255, 0.28);
-      border-radius: 10px;
-      padding: 6px 12px;
-      z-index: 6;
-    }
-
-    .right-col {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .glass-panel {
-      background: rgba(5, 15, 30, 0.55);
-      backdrop-filter: blur(18px);
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      border-radius: 18px;
-      padding: 14px;
-    }
-
-    .glass-panel h2 {
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-      color: #7dd3fc;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .quick-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .chip {
-      background: rgba(0, 240, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      border-radius: 10px;
-      padding: 8px 6px;
-      font-size: 0.78rem;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .chip:hover {
-      background: rgba(0, 240, 255, 0.22);
-      border-color: #00f0ff;
-    }
-
-    .task-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 10px;
-      max-height: 170px;
-      overflow-y: auto;
-    }
-
-    .task-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 10px;
-      background: rgba(0, 0, 0, 0.38);
-      border: 1px solid rgba(0, 240, 255, 0.14);
-      border-radius: 8px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-
-    .task-item.done span {
-      text-decoration: line-through;
-      color: #64748b;
-    }
-
-    .del-btn {
-      background: none;
-      border: none;
-      color: #f43f5e;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-  </style>
+        /* Bottom Gesture Guide */
+        .guide-bar {
+            position: absolute;
+            bottom: 10px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 15, 30, 0.8);
+            border: 1px solid rgba(0, 243, 255, 0.5);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            z-index: 20;
+            white-space: nowrap;
+        }
+        #color-picker {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .color-dot {
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
-  <video id="bgCam" playsinline autoplay muted></video>
-  <div id="bgOverlay"></div>
 
-  <div class="topbar">
-    <h1>KUTTAAPPU • HOLODESK</h1>
-    <div class="top-right">
-      <span id="clock">--:--:--</span>
-      <button class="hud-btn" id="suitBtn">🛡 Suit: Mark 50</button>
-      <button class="hud-btn" id="explodeBtn">💥 Explode</button>
-      <button class="hud-btn" id="resetSuitBtn">🔄 Reset</button>
-      <button class="hud-btn" id="holoBtn">🌌 Holodesk: Off</button>
-      <button class="hud-btn" id="wakeBtn">🎙 Wake: Off</button>
-      <button class="hud-btn" id="apiKeyBtn">🧠 AI Brain</button>
-    </div>
-  </div>
+    <video id="video" playsinline></video>
+    <canvas id="draw-canvas"></canvas>
+    <canvas id="hand-canvas"></canvas>
 
-  <div class="layout">
-    <div class="assistant-card">
-      <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
-      <div class="reply-box" id="replyBox">
-        "🛡 Suit ബട്ടൺ തൊട്ട് Mark 50 / Mark 85 / Hulkbuster മാറ്റാം! ✋ കൈപ്പത്തി തുറന്നാൽ Repulsor Blast!"
-      </div>
-      <div class="ask-row">
-        <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
-        <button class="btn" id="sendBtn">Send</button>
-        <button class="btn btn-mic" id="micBtn">🎤</button>
-      </div>
-    </div>
-
-    <div class="holo-stage" id="holoStage">
-      <div class="holo-grid-bg"></div>
-      <div class="holo-hud-top">
-        <span id="suitTitle">STARK INDUSTRIES // MARK L (NANOTECH)</span>
-        <span id="hudMetrics">HANDS: 0 / 2</span>
-      </div>
-
-      <div class="scanner-badge" id="scannerBadge"></div>
-
-      <video id="camFeed" playsinline></video>
-      <canvas id="handCanvas"></canvas>
-
-      <div class="blueprint-wrapper">
-        <svg class="suit-svg" id="suitSvg" viewBox="0 0 300 380" fill="none" stroke="#00f0ff" stroke-width="1.5">
-          <!-- Rotating HUD Rings -->
-          <g class="spin-slow" opacity="0.45">
-            <circle cx="150" cy="150" r="132" stroke-dasharray="14 6 2 6" stroke-width="1" />
-            <circle cx="150" cy="150" r="112" stroke-dasharray="28 12" stroke-width="1.3" />
-          </g>
-          <g class="spin-rev" opacity="0.35">
-            <circle cx="150" cy="150" r="92" stroke-dasharray="5 7" stroke-width="1" />
-          </g>
-
-          <!-- Suit Parts Container (dynamically swapped by Suit Switcher) -->
-          <g id="suitPartsGroup"></g>
-
-          <!-- Repulsor Blast Beams (Left & Right) -->
-          <g class="repulsor-beam" id="laserLayer">
-            <circle cx="73" cy="245" r="22" fill="rgba(0,240,255,0.45)" stroke="#ffffff" stroke-width="2" />
-            <line x1="73" y1="245" x2="-40" y2="290" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" opacity="0.85" />
-            <line x1="73" y1="245" x2="-40" y2="290" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
-
-            <circle cx="227" cy="245" r="22" fill="rgba(0,240,255,0.45)" stroke="#ffffff" stroke-width="2" />
-            <line x1="227" y1="245" x2="340" y2="290" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" opacity="0.85" />
-            <line x1="227" y1="245" x2="340" y2="290" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="holo-status">
-        <span id="trackStatus">Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)</span>
-        <span>✋ Open Palm = Repulsor Blast | Pinch = Scan | ✌️ = Reset</span>
-      </div>
-    </div>
-
-    <div class="right-col">
-      <div class="glass-panel">
-        <h2>⚡ Quick Commands</h2>
-        <div class="quick-grid">
-          <div class="chip" data-cmd="explode">💥 Explode</div>
-          <div class="chip" data-cmd="next suit">🛡 Switch Suit</div>
-          <div class="chip" data-cmd="reset suit">🔄 Reset</div>
-          <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
-          <div class="chip" data-cmd="യൂട്യൂബ് തുറക്കൂ">▶️ YouTube</div>
-          <div class="chip" data-cmd="ഗൂഗിൾ തുറക്കൂ">🌐 Google</div>
+    <!-- Header -->
+    <div class="hud-header">
+        <div class="brand">KUTTAPPU MK-50</div>
+        <div class="controls-bar">
+            <button id="mode-btn" class="hud-btn active" onclick="toggleMode()">Mode: Air Canvas</button>
+            <button class="hud-btn clear-btn" onclick="clearCanvas()">Clear</button>
         </div>
-      </div>
-
-      <div class="glass-panel">
-        <h2><span>✅ നിങ്ങളുടെ ടാസ്കുകൾ</span><span id="taskCount">0 open</span></h2>
-        <div class="ask-row">
-          <input type="text" id="taskInput" placeholder="പുതിയ ടാസ്ക്..." />
-          <button class="btn" id="addTaskBtn">+ Add</button>
-        </div>
-        <ul class="task-list" id="taskList"></ul>
-      </div>
     </div>
-  </div>
 
-  <script>
-    const clockEl = document.getElementById('clock');
-    const orb = document.getElementById('orb');
-    const replyBox = document.getElementById('replyBox');
-    const textInput = document.getElementById('textInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const micBtn = document.getElementById('micBtn');
-    const wakeBtn = document.getElementById('wakeBtn');
-    const holoBtn = document.getElementById('holoBtn');
-    const suitBtn = document.getElementById('suitBtn');
-    const suitTitle = document.getElementById('suitTitle');
-    const suitPartsGroup = document.getElementById('suitPartsGroup');
-    const holoStage = document.getElementById('holoStage');
-    const explodeBtn = document.getElementById('explodeBtn');
-    const resetSuitBtn = document.getElementById('resetSuitBtn');
-    const scannerBadge = document.getElementById('scannerBadge');
-    const bgCam = document.getElementById('bgCam');
-    const apiKeyBtn = document.getElementById('apiKeyBtn');
-    const camFeed = document.getElementById('camFeed');
-    const handCanvas = document.getElementById('handCanvas');
-    const ctx = handCanvas.getContext('2d');
-    const trackStatus = document.getElementById('trackStatus');
-    const hudMetrics = document.getElementById('hudMetrics');
-    const taskInput = document.getElementById('taskInput');
-    const addTaskBtn = document.getElementById('addTaskBtn');
-    const taskList = document.getElementById('taskList');
-    const taskCount = document.getElementById('taskCount');
+    <!-- Draggable Panel 1: Status & Brush -->
+    <div id="panel-status" class="holo-panel">
+        <div class="panel-title"><span>SYSTEM & INK</span><span>●</span></div>
+        <div class="panel-content">
+            Tracking: <span id="track-status">Waiting...</span><br>
+            Ink Color:
+            <div id="color-picker">
+                <div class="color-dot" style="background:#00f3ff" onclick="setColor('#00f3ff')"></div>
+                <div class="color-dot" style="background:#ff3366" onclick="setColor('#ff3366')"></div>
+                <div class="color-dot" style="background:#ffae00" onclick="setColor('#ffae00')"></div>
+                <div class="color-dot" style="background:#00ff88" onclick="setColor('#00ff88')"></div>
+            </div>
+        </div>
+    </div>
 
-    function playBeep(freq = 880, dur = 0.06, type = 'sine') {
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.value = 0.05;
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ac.close(); }, dur * 1000);
-      } catch {}
-    }
+    <!-- Draggable Panel 2: Clock -->
+    <div id="panel-clock" class="holo-panel">
+        <div class="panel-title"><span>SYS TIME</span><span>HUD</span></div>
+        <div class="panel-content">
+            <div id="clock-time" style="font-size: 20px; font-weight: bold; color: #00f3ff;">00:00:00</div>
+            <div id="clock-date" style="font-size: 11px; opacity: 0.8;">Loading...</div>
+        </div>
+    </div>
 
-    function playRepulsorSFX() {
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(1400, ac.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(180, ac.currentTime + 0.35);
-        gain.gain.setValueAtTime(0.08, ac.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.36);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start();
-        osc.stop(ac.currentTime + 0.37);
-        setTimeout(() => ac.close(), 420);
-      } catch {}
-    }
+    <!-- Draggable Panel 3: Tasks -->
+    <div id="panel-tasks" class="holo-panel">
+        <div class="panel-title"><span>QUICK TASKS</span><span>3</span></div>
+        <div class="panel-content">
+            • Mark 50 Air Canvas<br>
+            • Multi-Panel Grab<br>
+            • Test Gesture Control
+        </div>
+    </div>
 
-    setInterval(() => {
-      clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }, 1000);
+    <!-- Gesture Guide -->
+    <div class="guide-bar" id="guide-text">
+        👌 <b>Air Canvas:</b> Pinch Index+Thumb to Draw | Switch mode to Move Panels
+    </div>
 
-    let geminiKey = localStorage.getItem('kuttaappu_gemini_key') || '';
-    function updateKeyStatus() {
-      apiKeyBtn.textContent = geminiKey ? '✅ AI Brain On' : '🧠 AI Brain';
-      apiKeyBtn.classList.toggle('active', Boolean(geminiKey));
-    }
-    updateKeyStatus();
+    <script>
+        const videoElement = document.getElementById('video');
+        const drawCanvas = document.getElementById('draw-canvas');
+        const drawCtx = drawCanvas.getContext('2d');
+        const handCanvas = document.getElementById('hand-canvas');
+        const handCtx = handCanvas.getContext('2d');
+        const trackStatus = document.getElementById('track-status');
+        const modeBtn = document.getElementById('mode-btn');
+        const guideText = document.getElementById('guide-text');
 
-    apiKeyBtn.addEventListener('click', () => {
-      const k = prompt('Google AI Studio-ൽ നിന്നുള്ള നിങ്ങളുടെ ഫ്രീ Gemini API Key ഇവിടെ പേസ്റ്റ് ചെയ്യൂ:', geminiKey);
-      if (k !== null) {
-        geminiKey = k.trim();
-        localStorage.setItem('kuttaappu_gemini_key', geminiKey);
-        updateKeyStatus();
-      }
-    });
+        let mode = 'canvas'; // 'canvas' or 'panel'
+        let brushColor = '#00f3ff';
+        let lastX = null, lastY = null;
+        let grabbedPanel = null;
+        let grabOffsetX = 0, grabOffsetY = 0;
 
-    function respond(text) {
-      replyBox.textContent = text;
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'ml-IN';
-        window.speechSynthesis.speak(u);
-      }
-    }
-
-    // === MULTIPLE SUITS DATA (Mark 50, Mark 85, Hulkbuster) ===
-    const SUITS = [
-      {
-        name: 'Mark 50',
-        title: 'STARK INDUSTRIES // MARK L (NANOTECH)',
-        color: '#00f0ff',
-        svg: `
-          <g class="suit-part" id="part-helmet" data-name="Helmet" data-power="99%" data-info="Nanotech HUD Online">
-            <path d="M128 46 L140 34 L160 34 L172 46 L170 76 L160 94 L140 94 L130 76 Z" stroke-width="1.9" fill="rgba(0,240,255,0.16)" />
-            <path d="M135 60 L147 64 M165 60 L153 64" stroke="#ffffff" stroke-width="2.7" />
-            <path d="M140 76 L150 82 L160 76" stroke-width="1.2" opacity="0.8" />
-          </g>
-          <g class="suit-part" id="part-chest" data-name="Arc Reactor Core" data-power="100%" data-info="Kite Nanotech Housing">
-            <path d="M130 94 L98 106 L108 134 L118 192 L126 236 L174 236 L182 192 L192 134 L202 106 L170 94 Z" fill="rgba(0,240,255,0.11)" stroke-width="1.7" />
-            <polygon points="150,122 170,136 150,164 130,136" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="1.8" />
-            <polygon points="150,130 162,138 150,154 138,138" fill="#ffffff" stroke="#00f0ff" stroke-width="1.4" />
-          </g>
-          <g class="suit-part" id="part-larm" data-name="Left Repulsor" data-power="96%" data-info="Nanotech Shield Ready">
-            <path d="M98 106 L74 128 L60 198 L66 244 L80 242 L84 198 L108 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <circle cx="73" cy="245" r="5" fill="#00f0ff" />
-          </g>
-          <g class="suit-part" id="part-rarm" data-name="Right Repulsor" data-power="98%" data-info="Plasma Blaster Calibrated">
-            <path d="M202 106 L226 128 L240 198 L234 244 L220 242 L216 198 L192 134 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <circle cx="227" cy="245" r="5" fill="#00f0ff" />
-          </g>
-          <g class="suit-part" id="part-lleg" data-name="Left Thruster" data-power="94%" data-info="Flight Stabilizer Active">
-            <path d="M126 236 L116 346 L138 346 L147 262 L147 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M120 288 L143 288" opacity="0.75" />
-          </g>
-          <g class="suit-part" id="part-rleg" data-name="Right Thruster" data-power="95%" data-info="Boot Propulsion Nominal">
-            <path d="M153 236 L153 262 L162 346 L184 346 L174 236 Z" fill="rgba(0,240,255,0.1)" stroke-width="1.6" />
-            <path d="M157 288 L180 288" opacity="0.75" />
-          </g>
-        `
-      },
-      {
-        name: 'Mark 85',
-        title: 'STARK INDUSTRIES // MARK LXXXV (ENDGAME)',
-        color: '#38bdf8',
-        svg: `
-          <g class="suit-part" id="part-helmet" data-name="Helmet MK-85" data-power="100%" data-info="Classic Gold-Titanium Visor">
-            <path d="M126 52 L138 38 L162 38 L174 52 L170 86 L158 98 L142 98 L130 86 Z" stroke-width="1.9" fill="rgba(56,189,248,0.15)" />
-            <path d="M133 65 L146 68 M167 65 L154 68" stroke="#ffffff" stroke-width="2.6" />
-            <path d="M142 86 L158 86" stroke-width="1.2" />
-          </g>
-          <g class="suit-part" id="part-chest" data-name="Chest Reactor MK-85" data-power="100%" data-info="Nano Lightning Refocuser">
-            <path d="M128 98 L98 112 L108 134 L120 198 L126 240 L174 240 L180 198 L192 134 L202 112 L172 98 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.7" />
-            <polygon points="150,130 166,140 162,158 138,158 134,140" fill="rgba(56,189,248,0.32)" stroke="#ffffff" stroke-width="1.8" />
-            <circle cx="150" cy="146" r="7" fill="#ffffff" stroke="#38bdf8" stroke-width="2" />
-          </g>
-          <g class="suit-part" id="part-larm" data-name="Left Gauntlet" data-power="99%" data-info="Nano Shield & Repulsor">
-            <path d="M98 112 L70 142 L58 212 L68 250 L84 246 L82 210 L108 134 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
-            <circle cx="76" cy="252" r="5" fill="#38bdf8" />
-          </g>
-          <g class="suit-part" id="part-rarm" data-name="Right Gauntlet" data-power="100%" data-info="Infinity Stone Ready">
-            <path d="M202 112 L230 142 L242 212 L232 250 L216 246 L218 210 L192 134 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
-            <circle cx="224" cy="252" r="5" fill="#38bdf8" />
-          </g>
-          <g class="suit-part" id="part-lleg" data-name="Left Leg MK-85" data-power="97%" data-info="Reinforced Flight Thruster">
-            <path d="M126 240 L118 345 L140 345 L148 265 L148 240 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
-            <path d="M119 295 L143 295" opacity="0.7" />
-          </g>
-          <g class="suit-part" id="part-rleg" data-name="Right Leg MK-85" data-power="97%" data-info="Reinforced Flight Thruster">
-            <path d="M152 240 L152 265 L160 345 L182 345 L174 240 Z" fill="rgba(56,189,248,0.1)" stroke-width="1.6" />
-            <path d="M157 295 L181 295" opacity="0.7" />
-          </g>
-        `
-      },
-      {
-        name: 'Hulkbuster',
-        title: 'STARK INDUSTRIES // MARK XLIV (HULKBUSTER)',
-        color: '#f59e0b',
-        svg: `
-          <g class="suit-part" id="part-helmet" data-name="Heavy Helmet" data-power="100%" data-info="Veronica Armor Dome">
-            <path d="M120 62 L134 42 L166 42 L180 62 L176 92 L124 92 Z" stroke="#f59e0b" stroke-width="2.2" fill="rgba(245,158,11,0.18)" />
-            <path d="M132 70 L146 72 M168 70 L154 72" stroke="#ffffff" stroke-width="3" />
-          </g>
-          <g class="suit-part" id="part-chest" data-name="Heavy Arc Torso" data-power="100%" data-info="Dual Auxiliary Reactors">
-            <path d="M112 92 L78 112 L88 188 L108 242 L192 242 L212 188 L222 112 L188 92 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
-            <circle cx="150" cy="148" r="18" fill="rgba(0,240,255,0.28)" stroke="#ffffff" stroke-width="2.2" />
-            <circle cx="116" cy="142" r="7" fill="rgba(0,240,255,0.4)" stroke="#ffffff" stroke-width="1.2" />
-            <circle cx="184" cy="142" r="7" fill="rgba(0,240,255,0.4)" stroke="#ffffff" stroke-width="1.2" />
-          </g>
-          <g class="suit-part" id="part-larm" data-name="Left Jackhammer Arm" data-power="100%" data-info="Heavy Impact Piston">
-            <path d="M78 112 L42 132 L34 218 L48 258 L76 254 L84 196 L88 148 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
-            <circle cx="62" cy="252" r="8" fill="#00f0ff" />
-          </g>
-          <g class="suit-part" id="part-rarm" data-name="Right Jackhammer Arm" data-power="100%" data-info="Heavy Impact Piston">
-            <path d="M222 112 L258 132 L266 218 L252 258 L224 254 L216 196 L212 148 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
-            <circle cx="238" cy="252" r="8" fill="#00f0ff" />
-          </g>
-          <g class="suit-part" id="part-lleg" data-name="Left Heavy Leg" data-power="98%" data-info="Hydraulic Shock Absorber">
-            <path d="M108 242 L98 352 L138 352 L145 270 L145 242 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
-          </g>
-          <g class="suit-part" id="part-rleg" data-name="Right Heavy Leg" data-power="98%" data-info="Hydraulic Shock Absorber">
-            <path d="M155 242 L155 270 L162 352 L202 352 L192 242 Z" stroke="#f59e0b" fill="rgba(245,158,11,0.14)" stroke-width="2.2" />
-          </g>
-        `
-      }
-    ];
-
-    let currentSuitIdx = 0;
-    let parts = [];
-
-    const explodeOffsets = {
-      'part-helmet': { x: 0, y: -42 },
-      'part-chest':  { x: 0, y: 0 },
-      'part-larm':   { x: -58, y: -12 },
-      'part-rarm':   { x: 58, y: -12 },
-      'part-lleg':   { x: -34, y: 36 },
-      'part-rleg':   { x: 34, y: 36 }
-    };
-
-    function loadSuit(idx, speakIt = false) {
-      currentSuitIdx = (idx + SUITS.length) % SUITS.length;
-      const suit = SUITS[currentSuitIdx];
-      suitPartsGroup.innerHTML = suit.svg;
-      suitTitle.textContent = suit.title;
-      suitBtn.textContent = `🛡 Suit: ${suit.name}`;
-      parts = Array.from(suitPartsGroup.querySelectorAll('.suit-part')).map(el => ({
-        el,
-        id: el.id,
-        name: el.dataset.name,
-        power: el.dataset.power,
-        info: el.dataset.info,
-        dx: 0,
-        dy: 0,
-        heldBy: null
-      }));
-      scannerBadge.classList.remove('show');
-      if (speakIt) {
-        playBeep(920, 0.08);
-        respond(`${suit.name} ഹോളോഗ്രാം ലോഡ് ചെയ്തു!`);
-      }
-    }
-
-    loadSuit(0, false);
-    suitBtn.addEventListener('click', () => loadSuit(currentSuitIdx + 1, true));
-
-    function showScan(part) {
-      if (!part) { scannerBadge.classList.remove('show'); return; }
-      scannerBadge.innerHTML = `<strong>⚡ ${part.name}</strong><br/>Power: ${part.power}<br/>${part.info}`;
-      scannerBadge.classList.add('show');
-    }
-
-    function explodeSuit() {
-      parts.forEach(p => {
-        const off = explodeOffsets[p.id] || { x: 0, y: 0 };
-        p.dx = off.x; p.dy = off.y; p.heldBy = null;
-        p.el.classList.remove('grabbed', 'dragging');
-        p.el.setAttribute('transform', `translate(${p.dx}, ${p.dy})`);
-      });
-      playBeep(740, 0.08);
-      setTimeout(() => playBeep(1040, 0.12), 80);
-      respond('എക്സ്പ്ലോഡഡ് വ്യൂ ഓൺ!');
-    }
-
-    let lastResetTime = 0;
-    function resetSuit(viaGesture = false) {
-      const now = Date.now();
-      if (viaGesture && now - lastResetTime < 2000) return;
-      lastResetTime = now;
-
-      const anyMoved = parts.some(p => Math.abs(p.dx) > 2 || Math.abs(p.dy) > 2);
-      parts.forEach(p => {
-        p.dx = 0; p.dy = 0; p.heldBy = null;
-        p.el.classList.remove('grabbed', 'dragging');
-        p.el.setAttribute('transform', 'translate(0, 0)');
-      });
-      showScan(null);
-      if (anyMoved || !viaGesture) {
-        playBeep(980, 0.12);
-        respond(viaGesture ? `✌️ പീസ് സൈൻ കണ്ടെത്തി! ${SUITS[currentSuitIdx].name} വീണ്ടും യോജിപ്പിച്ചു.` : `${SUITS[currentSuitIdx].name} വീണ്ടും യോജിപ്പിച്ചു!`);
-      }
-    }
-
-    explodeBtn.addEventListener('click', explodeSuit);
-    resetSuitBtn.addEventListener('click', () => resetSuit(false));
-
-    // === UNIFIED HOLODESK + 2-HAND TRACKING ===
-    let holodeskOn = false;
-    let trackingOn = false;
-    let bgStream = null;
-    let mpCamera = null;
-
-    async function setHolodesk(enable) {
-      holodeskOn = enable;
-      if (holodeskOn) {
-        try {
-          trackStatus.textContent = 'Holodesk & 2-Hand Tracking തുടങ്ങുന്നു...';
-          if (!bgStream) {
-            bgStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-          }
-          bgCam.srcObject = bgStream;
-          document.body.classList.add('holodesk-on');
-          if (!trackingOn) {
-            mpCamera = new Camera(camFeed, {
-              onFrame: async () => { await hands.send({ image: camFeed }); },
-              width: 640, height: 480
-            });
-            await mpCamera.start();
-            trackingOn = true;
-          }
-          holoBtn.textContent = '🟢 Holodesk: On';
-          holoBtn.classList.add('active');
-          playBeep(1100, 0.1);
-          respond('ഹോളോഡെസ്ക് ഓൺ ആയി! കൈപ്പത്തി തുറന്നാൽ റിപ്പൾസർ ബ്ലാസ്റ്റ് വരും.');
-        } catch {
-          holodeskOn = false; trackingOn = false;
-          document.body.classList.remove('holodesk-on');
-          trackStatus.textContent = 'ക്യാമറ പെർമിഷൻ കിട്ടിയില്ല! (Allow Camera)';
+        // Resize canvases
+        function resize() {
+            drawCanvas.width = handCanvas.width = window.innerWidth;
+            drawCanvas.height = handCanvas.height = window.innerHeight;
         }
-      } else {
-        document.body.classList.remove('holodesk-on');
-        if (bgStream) { bgStream.getTracks().forEach(t => t.stop()); bgStream = null; bgCam.srcObject = null; }
-        if (mpCamera) { mpCamera.stop(); mpCamera = null; }
-        trackingOn = false;
-        holoStage.classList.remove('blasting');
-        ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
-        hudMetrics.textContent = 'HANDS: 0 / 2';
-        holoBtn.textContent = '🌌 Holodesk: Off';
-        holoBtn.classList.remove('active');
-        trackStatus.textContent = 'Holodesk: Off ("🌌 Holodesk" ക്ലിക്ക് ചെയ്യൂ)';
-        showScan(null);
-      }
-    }
-    holoBtn.addEventListener('click', () => setHolodesk(!holodeskOn));
+        window.addEventListener('resize', resize);
+        resize();
 
-    // Tasks
-    let tasks = JSON.parse(localStorage.getItem('kuttaappu_tasks') || '[]');
-    function renderTasks() {
-      taskList.innerHTML = '';
-      tasks.forEach((t, i) => {
-        const li = document.createElement('li');
-        li.className = 'task-item' + (t.done ? ' done' : '');
-        li.innerHTML = `<span>${t.text}</span><button class="del-btn" data-i="${i}">×</button>`;
-        li.querySelector('span').onclick = () => { tasks[i].done = !tasks[i].done; saveTasks(); };
-        li.querySelector('.del-btn').onclick = () => { tasks.splice(i, 1); saveTasks(); };
-        taskList.appendChild(li);
-      });
-      taskCount.textContent = tasks.filter(t => !t.done).length + ' open';
-    }
-    function saveTasks() { localStorage.setItem('kuttaappu_tasks', JSON.stringify(tasks)); renderTasks(); }
-    addTaskBtn.onclick = () => {
-      const v = taskInput.value.trim();
-      if (!v) return;
-      tasks.unshift({ text: v, done: false });
-      taskInput.value = '';
-      saveTasks();
-    };
-    renderTasks();
-
-    document.querySelectorAll('.chip').forEach(c => c.onclick = () => processCommand(c.dataset.cmd));
-
-    async function processCommand(raw) {
-      const cmd = raw.trim();
-      if (!cmd) return;
-      const low = cmd.toLowerCase();
-
-      if (low.includes('hulkbuster') || low.includes('ഹൾക്ക്')) return loadSuit(2, true);
-      if (low.includes('mark 85') || low.includes('85')) return loadSuit(1, true);
-      if (low.includes('mark 50') || low.includes('50')) return loadSuit(0, true);
-      if (low.includes('next suit') || low.includes('switch suit')) return loadSuit(currentSuitIdx + 1, true);
-      if (low.includes('explode') || low.includes('എക്സ്പ്ലോഡ്')) return explodeSuit();
-      if (low.includes('reset') || low.includes('റീസെറ്റ്')) return resetSuit(false);
-      if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
-      if (low.includes('സമയം') || low.includes('time')) return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
-      if (low.includes('യൂട്യൂബ്') || low.includes('youtube')) { window.open('https://www.youtube.com', '_blank'); return respond('YouTube തുറക്കുന്നു!'); }
-      if (low.includes('ഗൂഗിൾ') || low.includes('google')) { window.open('https://www.google.com', '_blank'); return respond('Google തുറക്കുന്നു!'); }
-
-      if (geminiKey) {
-        replyBox.textContent = 'ആലോചിക്കുന്നു...';
-        try {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
-            })
-          });
-          const data = await r.json();
-          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (ans) return respond(ans.trim());
-          return respond(`മറുപടി കിട്ടിയില്ല: ${data?.error?.message || 'എറർ'}`);
-        } catch (e) {
-          return respond(`മറുപടി കിട്ടാൻ കഴിഞ്ഞില്ല: ${e.message}`);
+        // Update Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock-time').innerText = now.toLocaleTimeString();
+            document.getElementById('clock-date').innerText = now.toDateString();
         }
-      }
-      return respond(`മുകളിലെ "🧠 AI Brain" ബട്ടണിൽ നിങ്ങളുടെ Gemini API Key പേസ്റ്റ് ചെയ്ത് OK അമർത്തൂ!`);
-    }
+        setInterval(updateClock, 1000);
+        updateClock();
 
-    sendBtn.onclick = () => { processCommand(textInput.value); textInput.value = ''; };
-    textInput.onkeydown = (e) => { if (e.key === 'Enter') sendBtn.click(); };
-
-    // === WAKE WORD ===
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let wakeWordMode = false;
-    let awaitingCommand = false;
-    let rec = null;
-
-    if (SR) {
-      rec = new SR();
-      rec.lang = 'ml-IN';
-      rec.interimResults = false;
-      rec.continuous = false;
-
-      const startSingleListen = () => {
-        try { awaitingCommand = true; rec.start(); orb.classList.add('listening'); replyBox.textContent = 'കേൾക്കുന്നു... സംസാരിക്കൂ'; } catch {}
-      };
-      const startWakeLoop = () => { if (!wakeWordMode) return; try { rec.start(); } catch {} };
-
-      micBtn.onclick = startSingleListen;
-      orb.onclick = startSingleListen;
-      wakeBtn.onclick = () => {
-        wakeWordMode = !wakeWordMode;
-        wakeBtn.textContent = wakeWordMode ? '🟢 Wake: On' : '🎙 Wake: Off';
-        wakeBtn.classList.toggle('active', wakeWordMode);
-        if (wakeWordMode) { replyBox.textContent = '"ഹേ കുട്ടാപ്പു" എന്ന് വിളിച്ചുനോക്കൂ...'; startWakeLoop(); }
-        else { try { rec.stop(); } catch {} orb.classList.remove('listening'); }
-      };
-
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript.trim();
-        const low = transcript.toLowerCase();
-        if (awaitingCommand) { awaitingCommand = false; orb.classList.remove('listening'); processCommand(transcript); return; }
-        if (wakeWordMode) {
-          const wakes = ['ഹേ കുട്ടാപ്പു', 'കുട്ടാപ്പു', 'hey kuttappu', 'hey kuttaappu', 'kuttappu', 'kuttaappu'];
-          const matched = wakes.find(w => low.includes(w));
-          if (matched) {
-            const cleaned = transcript.replace(new RegExp(matched, 'i'), '').trim();
-            if (cleaned.length > 2) processCommand(cleaned);
-            else { awaitingCommand = true; orb.classList.add('listening'); respond('പറയൂ, ഞാൻ കേൾക്കുന്നു!'); }
-          }
-        }
-      };
-      rec.onerror = () => { orb.classList.remove('listening'); if (wakeWordMode) setTimeout(startWakeLoop, 800); };
-      rec.onend = () => { if (!awaitingCommand) orb.classList.remove('listening'); if (wakeWordMode) setTimeout(startWakeLoop, 400); };
-    }
-
-    // === HAND TRACKING: 2-HAND GRAB + PEACE RESET + OPEN PALM REPULSOR BLAST ===
-    const suitSvg = document.getElementById('suitSvg');
-    const handState = [
-      { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
-      { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 }
-    ];
-    let lastBlastTime = 0;
-
-    function isPeaceSign(lm) {
-      return lm[8].y < lm[6].y && lm[12].y < lm[10].y && lm[16].y > lm[14].y && lm[20].y > lm[18].y;
-    }
-
-    function isOpenPalm(lm) {
-      // All 4 main fingers extended upright
-      return lm[8].y < lm[6].y && lm[12].y < lm[10].y && lm[16].y < lm[14].y && lm[20].y < lm[18].y;
-    }
-
-    function resizeCanvas() {
-      handCanvas.width = handCanvas.offsetWidth;
-      handCanvas.height = handCanvas.offsetHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    const hands = new Hands({
-      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-    });
-    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.65, minTrackingConfidence: 0.65 });
-
-    function clientToSvgDelta(px, py) {
-      const rect = suitSvg.getBoundingClientRect();
-      return { x: (px / rect.width) * 300, y: (py / rect.height) * 380 };
-    }
-
-    hands.onResults((results) => {
-      ctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
-      const canvasRect = handCanvas.getBoundingClientRect();
-      const detected = results.multiHandLandmarks || [];
-      hudMetrics.textContent = `HANDS: ${detected.length} / 2`;
-
-      for (let h = detected.length; h < 2; h++) {
-        if (handState[h].part) {
-          handState[h].part.heldBy = null;
-          handState[h].part.el.classList.remove('grabbed', 'dragging');
-          handState[h].part = null;
-        }
-        handState[h].pinching = false;
-      }
-
-      const activeNames = [];
-      let scannedPart = null;
-      let anyOpenPalm = false;
-
-      detected.forEach((lm, hIdx) => {
-        if (hIdx > 1) return;
-
-        if (isPeaceSign(lm)) {
-          resetSuit(true);
+        // Toggle Mode
+        function toggleMode() {
+            if (mode === 'canvas') {
+                mode = 'panel';
+                modeBtn.innerText = 'Mode: Move Panels';
+                guideText.innerHTML = '👌 <b>Panel Mode:</b> Pinch near any panel to Grab & Move it';
+            } else {
+                mode = 'canvas';
+                modeBtn.innerText = 'Mode: Air Canvas';
+                guideText.innerHTML = '👌 <b>Air Canvas:</b> Pinch Index+Thumb to Draw | Switch mode to Move Panels';
+            }
+            lastX = lastY = null;
+            releasePanel();
         }
 
-        const thumb = lm[4];
-        const index = lm[8];
-        const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-        const isPinching = pinchDist < 0.065;
-
-        if (!isPinching && isOpenPalm(lm)) {
-          anyOpenPalm = true;
+        function setColor(color) {
+            brushColor = color;
         }
 
-        const cx = (1 - index.x) * handCanvas.width;
-        const cy = index.y * handCanvas.height;
-        const clientX = canvasRect.left + cx;
-        const clientY = canvasRect.top + cy;
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, isPinching ? 12 : 8, 0, 2 * Math.PI);
-        ctx.strokeStyle = isPinching ? '#ff2e93' : '#00f0ff';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        ctx.fillStyle = isPinching ? 'rgba(255,46,147,0.85)' : 'rgba(0,240,255,0.7)';
-        for (const p of lm) {
-          ctx.beginPath();
-          ctx.arc((1 - p.x) * handCanvas.width, p.y * handCanvas.height, 3, 0, 2 * Math.PI);
-          ctx.fill();
+        function clearCanvas() {
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
         }
 
-        const st = handState[hIdx];
-
-        if (isPinching && !st.pinching) {
-          let bestPart = null;
-          let bestDist = 75;
-          parts.forEach(p => {
-            if (p.heldBy !== null && p.heldBy !== hIdx) return;
-            const r = p.el.getBoundingClientRect();
-            const d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
-            if (d < bestDist) { bestDist = d; bestPart = p; }
-          });
-          if (bestPart) {
-            st.part = bestPart; bestPart.heldBy = hIdx;
-            bestPart.el.classList.add('grabbed', 'dragging');
-            st.startX = clientX; st.startY = clientY;
-            st.startDx = bestPart.dx; st.startDy = bestPart.dy;
-            scannedPart = bestPart;
-            playBeep(1200 + hIdx * 200, 0.05);
-          }
-        } else if (isPinching && st.part) {
-          const delta = clientToSvgDelta(clientX - st.startX, clientY - st.startY);
-          st.part.dx = st.startDx + delta.x; st.part.dy = st.startDy + delta.y;
-          st.part.el.setAttribute('transform', `translate(${st.part.dx.toFixed(1)}, ${st.part.dy.toFixed(1)})`);
-          activeNames.push(st.part.name);
-          scannedPart = st.part;
-        } else if (!isPinching && st.part) {
-          st.part.heldBy = null;
-          st.part.el.classList.remove('grabbed', 'dragging');
-          st.part = null;
+        function releasePanel() {
+            if (grabbedPanel) {
+                grabbedPanel.classList.remove('grabbed');
+                grabbedPanel = null;
+            }
         }
 
-        st.pinching = isPinching;
-      });
+        // Convert mirrored MediaPipe coordinates to screen coordinates
+        function getScreenPos(landmark) {
+            return {
+                x: (1 - landmark.x) * window.innerWidth,
+                y: landmark.y * window.innerHeight
+            };
+        }
 
-      if (anyOpenPalm && activeNames.length === 0) {
-        holoStage.classList.add('blasting');
-        const now = Date.now();
-        if (now - lastBlastTime > 900) {
-          lastBlastTime = now;
-          playRepulsorSFX();
+        // Hand tracking callback
+        function onResults(results) {
+            handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                trackStatus.innerText = 'Active (' + results.multiHandLandmarks.length + ')';
+                trackStatus.style.color = '#00ff88';
+
+                const landmarks = results.multiHandLandmarks[0];
+                const indexTip = landmarks[8];
+                const thumbTip = landmarks[4];
+
+                // Draw hand pointer dots (raw coords because handCanvas is CSS mirrored)
+                const rawX = indexTip.x * handCanvas.width;
+                const rawY = indexTip.y * handCanvas.height;
+
+                // Distance between thumb and index (Pinch detection)
+                const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+                const isPinching = dist < 0.055;
+
+                // Draw Iron Man style target ring on index finger
+                handCtx.beginPath();
+                handCtx.arc(rawX, rawY, isPinching ? 10 : 16, 0, Math.PI * 2);
+                handCtx.strokeStyle = isPinching ? '#ffae00' : '#00f3ff';
+                handCtx.lineWidth = 3;
+                handCtx.stroke();
+
+                // Screen position (un-mirrored for HTML DOM panels)
+                const screenPos = getScreenPos(indexTip);
+
+                if (mode === 'canvas') {
+                    if (isPinching) {
+                        if (lastX !== null && lastY !== null) {
+                            drawCtx.beginPath();
+                            drawCtx.moveTo(lastX, lastY);
+                            drawCtx.lineTo(rawX, rawY);
+                            drawCtx.strokeStyle = brushColor;
+                            drawCtx.lineWidth = 5;
+                            drawCtx.lineCap = 'round';
+                            drawCtx.shadowColor = brushColor;
+                            drawCtx.shadowBlur = 10;
+                            drawCtx.stroke();
+                        }
+                        lastX = rawX;
+                        lastY = rawY;
+                    } else {
+                        lastX = lastY = null;
+                    }
+                } else if (mode === 'panel') {
+                    if (isPinching) {
+                        if (!grabbedPanel) {
+                            const panels = document.querySelectorAll('.holo-panel');
+                            for (const p of panels) {
+                                const rect = p.getBoundingClientRect();
+                                if (screenPos.x >= rect.left && screenPos.x <= rect.right &&
+                                    screenPos.y >= rect.top && screenPos.y <= rect.bottom) {
+                                    grabbedPanel = p;
+                                    grabbedPanel.classList.add('grabbed');
+                                    grabOffsetX = screenPos.x - rect.left;
+                                    grabOffsetY = screenPos.y - rect.top;
+                                    break;
+                                }
+                            }
+                        } else {
+                            grabbedPanel.style.left = (screenPos.x - grabOffsetX) + 'px';
+                            grabbedPanel.style.top = (screenPos.y - grabOffsetY) + 'px';
+                            grabbedPanel.style.right = 'auto';
+                        }
+                    } else {
+                        releasePanel();
+                    }
+                }
+            } else {
+                trackStatus.innerText = 'No Hand';
+                trackStatus.style.color = '#ff3366';
+                lastX = lastY = null;
+                releasePanel();
+            }
         }
-        trackStatus.textContent = '💥 REPULSOR BLAST ACTIVE! (Open Palm Detected)';
-      } else {
-        holoStage.classList.remove('blasting');
-        if (scannedPart) showScan(scannedPart);
-        if (activeNames.length > 0) {
-          trackStatus.textContent = `സ്കാനിംഗ് / മാറ്റുന്നത്: ${activeNames.join(' + ')} ✊`;
-        } else if (detected.length > 0) {
-          trackStatus.textContent = `കൈ കണ്ടെത്തി (${detected.length}/2)! ✋ = Blast | ✌️ = Reset`;
-        } else if (trackingOn) {
-          trackStatus.textContent = 'ക്യാമറയിലേക്ക് രണ്ട് കൈകളും കാണിക്കൂ...';
-        }
-      }
-    });
-  </script>
+
+        // Initialize MediaPipe Hands
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
+        });
+        hands.onResults(onResults);
+
+        // Start Camera
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 640,
+            height: 480
+        });
+        camera.start();
+    </script>
 </body>
 </html>
