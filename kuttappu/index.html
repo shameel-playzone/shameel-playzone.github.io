@@ -93,7 +93,6 @@
       box-shadow: inset 0 0 40px var(--hud-glow);
     }
 
-    /* Global Air Canvas Layer (Draws over entire stage) */
     #airCanvas {
       position: fixed;
       inset: 0;
@@ -185,7 +184,6 @@
       }
     }
 
-    /* Draggable Panel Highlight */
     .movable-panel {
       position: relative;
       transition: box-shadow 0.2s, border-color 0.2s;
@@ -247,6 +245,7 @@
       line-height: 1.5;
       color: #e2e8f0;
       text-align: center;
+      white-space: pre-line;
     }
 
     .ask-row {
@@ -446,7 +445,6 @@
       pointer-events: none;
     }
 
-    /* Ink Colors Bar inside Holodesk */
     .ink-bar {
       position: absolute;
       top: 38px;
@@ -581,7 +579,6 @@
       <button class="hud-btn" id="explodeBtn">💥 Explode</button>
       <button class="hud-btn" id="resetSuitBtn">🔄 Reset</button>
       <button class="hud-btn" id="holoBtn">🌌 Holodesk: Off</button>
-      <!-- NEW FEATURE BUTTONS -->
       <button class="hud-btn" id="modeBtn">🖐 Hand: Suit</button>
       <button class="hud-btn" id="clearDrawBtn">🧹 Clear</button>
       <button class="hud-btn" id="wakeBtn">🎙 Wake: Off</button>
@@ -593,7 +590,7 @@
     <div class="assistant-card movable-panel" id="panel-assistant">
       <div class="siri-orb" id="orb" title="ക്ലിക്ക് ചെയ്ത് സംസാരിക്കൂ"></div>
       <div class="reply-box" id="replyBox">
-        "🌌 Holodesk ഓൺ ആക്കി, 🖐 Hand ബട്ടൺ തൊട്ട് Suit / Air Draw / Move Cards മോഡുകൾ മാറ്റി നോക്കൂ!"
+        "ഇന്നത്തെ പരിപാടി എന്താണെന്നോ, WhatsApp തുറക്കാനോ ചോദിച്ചു നോക്കൂ!"
       </div>
       <div class="ask-row">
         <input type="text" id="textInput" placeholder="എന്തും ചോദിക്കൂ..." />
@@ -612,7 +609,6 @@
 
       <div class="scanner-badge" id="scannerBadge"></div>
 
-      <!-- Air Canvas Ink Palette (Visible in Draw mode) -->
       <div class="ink-bar" id="inkBar">
         <div class="ink-dot selected" style="background:#00f0ff" onclick="setInk('#00f0ff', this)"></div>
         <div class="ink-dot" style="background:#f43f5e" onclick="setInk('#f43f5e', this)"></div>
@@ -657,10 +653,10 @@
       <div class="glass-panel movable-panel" id="panel-quick">
         <h2>⚡ Quick Commands</h2>
         <div class="quick-grid">
+          <div class="chip" data-cmd="ഇന്നത്തെ പരിപാടി എന്താണ്?">📋 Today Tasks</div>
+          <div class="chip" data-cmd="whatsapp തുറക്കൂ">💬 WhatsApp</div>
           <div class="chip" data-cmd="explode">💥 Explode</div>
           <div class="chip" data-cmd="next suit">🛡 Switch Suit</div>
-          <div class="chip" data-cmd="reset suit">🔄 Reset</div>
-          <div class="chip" data-cmd="ഇപ്പോഴത്തെ സമയം എത്രയാണ്?">⏰ സമയം</div>
           <div class="chip" data-cmd="യൂട്യൂബ് തുറക്കൂ">▶️ YouTube</div>
           <div class="chip" data-cmd="ഗൂഗിൾ തുറക്കൂ">🌐 Google</div>
         </div>
@@ -711,8 +707,6 @@
     const taskList = document.getElementById('taskList');
     const taskCount = document.getElementById('taskCount');
 
-    // === HAND MODE SWITCHER: Suit / Air Draw / Move Panels ===
-    // 'suit' -> grab Iron Man parts | 'draw' -> Air Canvas | 'panel' -> Drag HTML cards
     const MODES = ['suit', 'draw', 'panel'];
     let modeIdx = 0;
     let handMode = 'suit';
@@ -755,7 +749,6 @@
       playBeep(620, 0.08);
     });
 
-    // === THEME SWITCHER ===
     const THEMES = [
       { id: 'cyan', label: 'Cyan' },
       { id: 'redgold', label: 'Red & Gold' },
@@ -834,7 +827,6 @@
       }
     }
 
-    // === MULTIPLE SUITS DATA ===
     const SUITS = [
       {
         name: 'Mark 50',
@@ -993,7 +985,6 @@
         p.el.classList.remove('grabbed', 'dragging');
         p.el.setAttribute('transform', 'translate(0, 0)');
       });
-      // Reset dragged cards too
       document.querySelectorAll('.movable-panel').forEach(p => {
         p.style.transform = '';
         p.dataset.tx = '0'; p.dataset.ty = '0';
@@ -1008,7 +999,6 @@
     explodeBtn.addEventListener('click', explodeSuit);
     resetSuitBtn.addEventListener('click', () => resetSuit(false));
 
-    // === UNIFIED HOLODESK + 2-HAND TRACKING ===
     let holodeskOn = false;
     let trackingOn = false;
     let bgStream = null;
@@ -1083,11 +1073,13 @@
 
     document.querySelectorAll('.chip').forEach(c => c.onclick = () => processCommand(c.dataset.cmd));
 
+    // === FIXED COMMANDS: WHATSAPP + TASKS + APPS + AI BRAIN ===
     async function processCommand(raw) {
       const cmd = raw.trim();
       if (!cmd) return;
       const low = cmd.toLowerCase();
 
+      // Suit controls
       if (low.includes('hulkbuster') || low.includes('ഹൾക്ക്')) return loadSuit(2, true);
       if (low.includes('mark 85') || low.includes('85')) return loadSuit(1, true);
       if (low.includes('mark 50') || low.includes('50')) return loadSuit(0, true);
@@ -1096,17 +1088,63 @@
       if (low.includes('reset') || low.includes('റീസെറ്റ്')) return resetSuit(false);
       if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
       if (low.includes('സമയം') || low.includes('time')) return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
-      if (low.includes('യൂട്യൂബ്') || low.includes('youtube')) { window.open('https://www.youtube.com', '_blank'); return respond('YouTube തുറക്കുന്നു!'); }
-      if (low.includes('ഗൂഗിൾ') || low.includes('google')) { window.open('https://www.google.com', '_blank'); return respond('Google തുറക്കുന്നു!'); }
 
+      // Open Apps (Fixed WhatsApp, Instagram, Maps, YouTube, Google)
+      if (low.includes('whatsapp') || low.includes('വാട്സാപ്പ്') || low.includes('വാട്സ്ആപ്പ്')) {
+        window.open('https://web.whatsapp.com', '_blank');
+        return respond('WhatsApp തുറക്കുന്നു!');
+      }
+      if (low.includes('instagram') || low.includes('ഇൻസ്റ്റ')) {
+        window.open('https://www.instagram.com', '_blank');
+        return respond('Instagram തുറക്കുന്നു!');
+      }
+      if (low.includes('youtube') || low.includes('യൂട്യൂബ്')) {
+        window.open('https://www.youtube.com', '_blank');
+        return respond('YouTube തുറക്കുന്നു!');
+      }
+      if (low.includes('google') || low.includes('ഗൂഗിൾ')) {
+        window.open('https://www.google.com', '_blank');
+        return respond('Google തുറക്കുന്നു!');
+      }
+      if (low.includes('map') || low.includes('മാപ്പ്')) {
+        window.open('https://maps.google.com', '_blank');
+        return respond('Google Maps തുറക്കുന്നു!');
+      }
+
+      // Read Today's Tasks (Fixed!)
+      const pendingTasks = tasks.filter(t => !t.done);
+      if (
+        low.includes('പരിപാടി') ||
+        low.includes('ടാസ്ക്') ||
+        low.includes('task') ||
+        low.includes('plan') ||
+        low.includes('schedule') ||
+        low.includes('എന്തൊക്കെയാ') ||
+        low.includes('എന്താണ് ചെയ്യേണ്ടത്')
+      ) {
+        if (pendingTasks.length === 0) {
+          return respond('ഇപ്പോൾ പെൻഡിങ് ടാസ്ക്കുകൾ ഒന്നുമില്ല! എല്ലാം ഫ്രീയാണ്.');
+        }
+        const listText = pendingTasks.map((t, idx) => `${idx + 1}. ${t.text}`).join('\n');
+        return respond(`ഇന്നത്തെ നിങ്ങളുടെ പരിപാടികൾ (${pendingTasks.length} എണ്ണം):\n${listText}`);
+      }
+
+      // AI Brain (Now with your Task List context!)
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
+        const taskContext = pendingTasks.length > 0
+          ? `ഉപയോക്താവിന്റെ ഇന്നത്തെ ടാസ്ക്കുകൾ: ${pendingTasks.map(t => t.text).join(', ')}.`
+          : 'ഉപയോക്താവിന് ഇപ്പോൾ പെൻഡിങ് ടാസ്ക്കുകൾ ഒന്നുമില്ല.';
         try {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ചോദ്യം: ${cmd}` }] }]
+              contents: [{
+                parts: [{
+                  text: `നീ "കുട്ടാപ്പു" എന്ന പേരുള്ള ഒരു ഫ്രണ്ട്‌ലി മലയാളം AI അസിസ്റ്റന്റാണ്. വളരെ ചുരുക്കത്തിലും വ്യക്തമായും മലയാളത്തിൽ മറുപടി തരുക. ${taskContext} ചോദ്യം: ${cmd}`
+                }]
+              }]
             })
           });
           const data = await r.json();
@@ -1168,7 +1206,7 @@
       rec.onend = () => { if (!awaitingCommand) orb.classList.remove('listening'); if (wakeWordMode) setTimeout(startWakeLoop, 400); };
     }
 
-    // === HAND TRACKING: SUIT + AIR CANVAS + MULTI-PANEL GRAB ===
+    // === HAND TRACKING ===
     const suitSvg = document.getElementById('suitSvg');
     const handState = [
       { pinching: false, part: null, startX: 0, startY: 0, startDx: 0, startDy: 0 },
@@ -1269,7 +1307,6 @@
           ctx.fill();
         }
 
-        // === MODE 1: SUIT GRAB ===
         if (handMode === 'suit') {
           const st = handState[hIdx];
           if (isPinching && !st.pinching) {
@@ -1301,10 +1338,7 @@
             st.part = null;
           }
           st.pinching = isPinching;
-        }
-
-        // === MODE 2: AIR CANVAS (Draw with Hand #0) ===
-        else if (handMode === 'draw' && hIdx === 0) {
+        } else if (handMode === 'draw' && hIdx === 0) {
           if (isPinching) {
             if (lastDrawX !== null && lastDrawY !== null) {
               airCtx.beginPath();
@@ -1322,10 +1356,7 @@
           } else {
             lastDrawX = lastDrawY = null;
           }
-        }
-
-        // === MODE 3: MULTI-PANEL GRAB (Move Cards with Hand #0) ===
-        else if (handMode === 'panel' && hIdx === 0) {
+        } else if (handMode === 'panel' && hIdx === 0) {
           if (isPinching) {
             if (!grabbedPanel) {
               const panels = document.querySelectorAll('.movable-panel');
