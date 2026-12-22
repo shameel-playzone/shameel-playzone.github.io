@@ -817,12 +817,19 @@
       }
     });
 
+    // === MALAYALAM VOICE FIX (Removes * / # & selects ml-IN voice) ===
     function respond(text) {
       replyBox.textContent = text;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
+        const cleanText = text.replace(/\*/g, '').replace(/#/g, '');
+        const u = new SpeechSynthesisUtterance(cleanText);
         u.lang = 'ml-IN';
+
+        const voices = window.speechSynthesis.getVoices();
+        const mlVoice = voices.find(v => v.lang.toLowerCase().includes('ml'));
+        if (mlVoice) u.voice = mlVoice;
+
         window.speechSynthesis.speak(u);
       }
     }
@@ -1073,13 +1080,12 @@
 
     document.querySelectorAll('.chip').forEach(c => c.onclick = () => processCommand(c.dataset.cmd));
 
-    // === FIXED COMMANDS: WHATSAPP + TASKS + APPS + AI BRAIN ===
+    // === COMMANDS: WHATSAPP + TASKS + APPS + AI BRAIN ===
     async function processCommand(raw) {
       const cmd = raw.trim();
       if (!cmd) return;
       const low = cmd.toLowerCase();
 
-      // Suit controls
       if (low.includes('hulkbuster') || low.includes('ഹൾക്ക്')) return loadSuit(2, true);
       if (low.includes('mark 85') || low.includes('85')) return loadSuit(1, true);
       if (low.includes('mark 50') || low.includes('50')) return loadSuit(0, true);
@@ -1089,7 +1095,6 @@
       if (low.includes('ഹോളോഡെസ്ക്') || low.includes('holodesk')) return setHolodesk(!(low.includes('ഓഫ്') || low.includes('off')));
       if (low.includes('സമയം') || low.includes('time')) return respond(`ഇപ്പോഴത്തെ സമയം ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ആണ്.`);
 
-      // Open Apps (Fixed WhatsApp, Instagram, Maps, YouTube, Google)
       if (low.includes('whatsapp') || low.includes('വാട്സാപ്പ്') || low.includes('വാട്സ്ആപ്പ്')) {
         window.open('https://web.whatsapp.com', '_blank');
         return respond('WhatsApp തുറക്കുന്നു!');
@@ -1111,7 +1116,6 @@
         return respond('Google Maps തുറക്കുന്നു!');
       }
 
-      // Read Today's Tasks (Fixed!)
       const pendingTasks = tasks.filter(t => !t.done);
       if (
         low.includes('പരിപാടി') ||
@@ -1129,7 +1133,6 @@
         return respond(`ഇന്നത്തെ നിങ്ങളുടെ പരിപാടികൾ (${pendingTasks.length} എണ്ണം):\n${listText}`);
       }
 
-      // AI Brain (Now with your Task List context!)
       if (geminiKey) {
         replyBox.textContent = 'ആലോചിക്കുന്നു...';
         const taskContext = pendingTasks.length > 0
